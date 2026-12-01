@@ -37,6 +37,8 @@ fi
 
 echo "==> Téléchargement de l'image $TAG"
 docker compose pull app migrate
+# Le jeton de GitHub ne sert qu'au téléchargement : on ne le laisse pas enregistré sur le serveur.
+if [ -n "$REGISTRE_UTILISATEUR" ]; then docker logout "${IMAGE%%/*}" >/dev/null 2>&1 || true; fi
 
 echo "==> Migrations de la base"
 docker compose --profile tools run --rm migrate
@@ -50,8 +52,10 @@ for _ in $(seq 1 40); do
   if [ "$etat" = "healthy" ]; then
     echo "$TAG" > .tag-courant
     echo "==> Déploiement réussi : $TAG"
-    # Nettoyage : on garde les 3 dernières images du site (retour arrière rapide), pas celles des autres applications.
-    docker images --format '{{.Repository}}:{{.Tag}}' | grep -F "$IMAGE:" | grep -v -- '-migrate$' | tail -n +4 | xargs -r docker rmi 2>/dev/null || true
+    # Nettoyage, uniquement des images de Maitre Coif (jamais celles des autres applications) : les 3 dernières versions
+    # du site (retour arrière rapide) et les 2 dernières images de migrations. Les images en service ne sont jamais supprimées.
+    docker images --format '{{.Repository}}:{{.Tag}}' | grep -F "$IMAGE:" | grep -v -- '-migrate$' | grep -v ':latest$' | tail -n +4 | xargs -r docker rmi 2>/dev/null || true
+    docker images --format '{{.Repository}}:{{.Tag}}' | grep -F "$IMAGE:" | grep -- '-migrate$' | grep -v ':latest-migrate$' | tail -n +3 | xargs -r docker rmi 2>/dev/null || true
     exit 0
   fi
   sleep 3

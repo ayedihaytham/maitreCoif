@@ -5,6 +5,8 @@ name: Déploiement (serveur)
 on:
   push:
     branches: [main]
+    # Une modification de documentation seule ne redéploie pas le site (ni ne déclenche de sauvegarde).
+    paths-ignore: ['**/*.md']
   workflow_dispatch:
 
 # Un seul déploiement à la fois, sans jamais en interrompre un en cours.
