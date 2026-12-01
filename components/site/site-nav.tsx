@@ -7,6 +7,8 @@ import { usePathname } from 'next/navigation'
 import { LayoutDashboard, Menu, ShoppingBag, X } from 'lucide-react'
 
 import { usePanier } from '@/components/boutique/panier'
+import { ChoixLangue, useT } from '@/components/i18n/langue'
+import { n_ } from '@/lib/i18n'
 import { ThemeLogo } from '@/components/theme-logo'
 import { signalerSession } from '@/lib/analytics'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -15,12 +17,12 @@ import { cn } from '@/lib/utils'
 import type { Role } from '@prisma/client'
 
 const TOUS_LES_LIENS = [
-  { href: '/', label: 'Accueil' },
-  { href: '/services', label: 'Services' },
-  { href: '/equipe', label: 'Notre équipe' },
-  { href: '/galerie', label: 'Galerie' },
-  { href: '/boutique', label: 'Boutique' },
-  { href: '/suivi', label: 'Suivi de réservation' },
+  { href: '/', label: n_('Accueil') },
+  { href: '/services', label: n_('Services') },
+  { href: '/equipe', label: n_('Notre équipe') },
+  { href: '/galerie', label: n_('Galerie') },
+  { href: '/boutique', label: n_('Boutique') },
+  { href: '/suivi', label: n_('Suivi de réservation') },
 ]
 
 type Utilisateur = { name?: string | null; role: Role } | null
@@ -29,6 +31,7 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
   // Sans produit en ligne, ni l'onglet Boutique ni le panier n'ont lieu d'être.
   const NAV_LINKS = boutique ? TOUS_LES_LIENS : TOUS_LES_LIENS.filter((l) => l.href !== '/boutique')
   const pathname = usePathname()
+  const t = useT()
   const panier = usePanier()
   const [user, setUser] = useState<Utilisateur>(null)
 
@@ -103,22 +106,22 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
   const actif = (href: string) => monte && (href === '/' ? pathname === '/' : pathname.startsWith(href))
   // Seul le personnel (Clerk) a une session : il n'y a plus de « Mon compte » pour les clients.
   const compteHref = salonUrl('/planning')
-  const compteLabel = 'Back-office'
+  const compteLabel = t('Back-office')
 
   return (
     <>
       <header className={cn('nav', (defile || ouvert) && 'solid')}>
         <div className="nav-left">
-          <Link className="logo" href="/" aria-label="Maitre Coif, accueil" onClick={(e) => versLeHaut(e, "/")}>
+          <Link className="logo" href="/" aria-label={t('Maitre Coif, accueil')} onClick={(e) => versLeHaut(e, "/")}>
             <ThemeLogo priority />
           </Link>
         </div>
 
-        <nav className="nav-links" aria-label="Navigation principale">
+        <nav className="nav-links" aria-label={t('Navigation principale')}>
           {NAV_LINKS.map((l, i) => (
             <Link key={l.href} href={l.href} className={cn('nl', actif(l.href) && 'on')} aria-current={actif(l.href) ? 'page' : undefined} onClick={(e) => versLeHaut(e, l.href)}>
               <sup aria-hidden="true">{String(i + 1).padStart(2, '0')}</sup>
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </nav>
@@ -133,19 +136,20 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
             </>
           )}
           {boutique && (
-            <Link className="bq-bag" href="/boutique/panier" aria-label={panier.nombre > 0 ? `Mon panier, ${panier.nombre} article${panier.nombre > 1 ? 's' : ''}` : 'Mon panier'} data-ph="panier-barre">
+            <Link className="bq-bag" href="/boutique/panier" aria-label={panier.nombre > 0 ? t(panier.nombre > 1 ? 'Mon panier, {n} articles' : 'Mon panier, {n} article', { n: panier.nombre }) : t('Mon panier')} data-ph="panier-barre">
               <ShoppingBag className="size-4" aria-hidden="true" />
               {panier.nombre > 0 && <em aria-hidden="true">{panier.nombre}</em>}
             </Link>
           )}
+          <ChoixLangue />
           <ThemeToggle />
-          <Link className="btn btn-gold btn-sm cta btn-ticket" href="/reservation" style={{ marginLeft: 10 }} data-ph="reserver-barre">
-            Réserver
+          <Link className="btn btn-gold btn-sm cta btn-ticket" href="/reservation" style={{ marginInlineStart: 10 }} data-ph="reserver-barre">
+            {t('Réserver')}
           </Link>
           <button
             type="button"
             className="burger"
-            aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-label={ouvert ? t('Fermer le menu') : t('Ouvrir le menu')}
             aria-expanded={ouvert}
             aria-controls="menu-mobile"
             onClick={() => setOuvert((o) => !o)}
@@ -168,7 +172,7 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
             tabIndex={ouvert ? 0 : -1}
           >
             <span className="no">{String(i + 1).padStart(2, '0')}</span>
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
         <Link
@@ -178,12 +182,12 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
           style={{ marginTop: 30, height: 60, '--i': NAV_LINKS.length } as CSSProperties}
           tabIndex={ouvert ? 0 : -1}
         >
-          Réserver un rendez-vous
+          {t('Réserver un rendez-vous')}
         </Link>
         {boutique && (
           <div className="small" style={{ marginTop: 18 }}>
             <Link href="/boutique/panier" tabIndex={ouvert ? 0 : -1}>
-              Mon panier{panier.nombre > 0 ? ` (${panier.nombre})` : ''}
+              {t('Mon panier')}{panier.nombre > 0 ? ` (${panier.nombre})` : ''}
             </Link>
           </div>
         )}
@@ -195,11 +199,14 @@ export function SiteNav({ horaires = [], boutique = true }: { horaires?: { jours
           </div>
         )}
         <div className="menu-foot">
-          <ThemeToggle />
-          Route Afran Km 5, Sfax
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+            <ChoixLangue />
+            <ThemeToggle />
+          </div>
+          {t('Route Afran Km 5, Sfax')}
           <br />
           {horaires.map((h) => `${h.jours} · ${h.heures}`).join(' · ')}
-          {horaires.length > 0 && ' · '}Sur rendez-vous
+          {horaires.length > 0 && ' · '}{t('Sur rendez-vous')}
         </div>
       </div>
 

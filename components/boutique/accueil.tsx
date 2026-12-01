@@ -3,6 +3,7 @@ import { ArrowRight, Package } from 'lucide-react'
 
 import { Reveal } from '@/components/site/reveal'
 import type { ProduitPublic } from '@/lib/boutique'
+import { getT } from '@/lib/i18n/serveur'
 import { SEUIL_STOCK_BAS } from '@/lib/boutique-constantes'
 import { formatPrix } from '@/lib/utils'
 
@@ -10,22 +11,23 @@ import { formatPrix } from '@/lib/utils'
  * Section « boutique » de l'accueil : quelques produits. Les achats se font sur la page boutique ; ici,
  * tout est un lien (aucun script côté navigateur). Les packs ont leur propre section, avant les prestations.
  */
-export function BoutiqueAccueil({ produits }: { produits: ProduitPublic[] }) {
+export async function BoutiqueAccueil({ produits }: { produits: ProduitPublic[] }) {
   if (produits.length === 0) return null
+  const t = await getT()
 
   return (
     <section className="bq-home" data-scene="7" aria-labelledby="t-boutique">
       <div className="wrap">
         <Reveal className="head-row">
           <div>
-            <div className="lbl">La boutique</div>
+            <div className="lbl">{t('La boutique')}</div>
             <h2 className="h2" id="t-boutique">
-              Prolongez le geste <em>à la maison.</em>
+              {t('Prolongez le geste')} <em>{t('à la maison.')}</em>
             </h2>
-            <p className="lead">Réservez en ligne, retirez et réglez au salon : sans paiement en ligne, sans compte à créer.</p>
+            <p className="lead">{t('Réservez en ligne, retirez et réglez au salon : sans paiement en ligne, sans compte à créer.')}</p>
           </div>
           <Link className="tlink" href="/boutique" data-ph="toute-la-boutique">
-            Toute la boutique <ArrowRight className="size-3.5" aria-hidden="true" />
+            {t('Toute la boutique')} <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </Reveal>
 
@@ -41,7 +43,7 @@ export function BoutiqueAccueil({ produits }: { produits: ProduitPublic[] }) {
                       <Package />
                     </span>
                   )}
-                  {p.stock > 0 && p.stock <= SEUIL_STOCK_BAS && <span className="bq-badge">Plus que {p.stock}</span>}
+                  {p.stock > 0 && p.stock <= SEUIL_STOCK_BAS && <span className="bq-badge">{t('Plus que {n}', { n: p.stock })}</span>}
                 </Link>
                 <div className="bq-bd">
                   {p.categorie && <span className="bq-cat">{p.categorie}</span>}
@@ -49,7 +51,7 @@ export function BoutiqueAccueil({ produits }: { produits: ProduitPublic[] }) {
                   <div className="bq-ft">
                     <b>{formatPrix(p.prix)}</b>
                     <Link className="btn btn-ghost btn-sm" href="/boutique" data-ph="accueil-produit">
-                      Découvrir
+                      {t('Découvrir')}
                     </Link>
                   </div>
                 </div>

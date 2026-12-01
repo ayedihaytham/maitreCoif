@@ -3,13 +3,15 @@ import { Clock, Scissors } from 'lucide-react'
 
 import { Reveal } from '@/components/site/reveal'
 import type { PackPublic } from '@/lib/boutique'
+import { getT } from '@/lib/i18n/serveur'
 import { formatPrix } from '@/lib/utils'
 
 const jourCourt = (iso: string) => iso.split('-').reverse().join('/')
 
 /** Les packs de prestations (page « Nos services »). Un pack se réserve comme une prestation : lien vers l'assistant de réservation. */
-export function PacksListe({ packs }: { packs: PackPublic[] }) {
-  if (packs.length === 0) return <p className="empty-state">Aucun pack disponible pour le moment.</p>
+export async function PacksListe({ packs }: { packs: PackPublic[] }) {
+  const t = await getT()
+  if (packs.length === 0) return <p className="empty-state">{t('Aucun pack disponible pour le moment.')}</p>
 
   return (
     <div className="bq-packs">
@@ -37,17 +39,17 @@ export function PacksListe({ packs }: { packs: PackPublic[] }) {
               <div>
                 {k.economie > 0 && <s>{formatPrix(k.normal)}</s>}
                 <b>{formatPrix(k.final)}</b>
-                {k.economie > 0 && <span className="econ">Vous économisez {formatPrix(k.economie)}</span>}
+                {k.economie > 0 && <span className="econ">{t('Vous économisez {montant}', { montant: formatPrix(k.economie) })}</span>}
               </div>
               <span className="bq-note" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: 0 }}>
-                <Clock className="size-3.5" aria-hidden="true" /> {duree} min
+                <Clock className="size-3.5" aria-hidden="true" /> {t('{n} min', { n: duree })}
               </span>
             </div>
             <div className="bq-pack-cta">
               <Link className="btn btn-gold" href={`/reservation?packId=${k.id}`} data-ph="reserver-pack">
-                Réserver ce pack
+                {t('Réserver ce pack')}
               </Link>
-              {k.fin && <p className="bq-note">Valable jusqu’au {jourCourt(k.fin)}.</p>}
+              {k.fin && <p className="bq-note">{t('Valable jusqu’au {date}.', { date: jourCourt(k.fin) })}</p>}
             </div>
           </Reveal>
         )

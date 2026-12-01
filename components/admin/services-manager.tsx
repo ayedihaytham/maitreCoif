@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatPrix } from '@/lib/utils'
+import { useT } from '@/components/i18n/langue'
 
 interface Service {
   id: string
@@ -30,6 +31,7 @@ interface Service {
 const emptyForm = { nom: '', description: '', prix: '', duree: '', categorie: '' }
 
 export function ServicesManager({ initial }: { initial: Service[] }) {
+  const tr = useT()
   const [services, setServices] = useState(initial)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Service | null>(null)
@@ -81,7 +83,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
       })
       if (!res.ok) {
         const data = await res.json()
-        setError(typeof data.error === 'string' ? data.error : 'Une erreur est survenue.')
+        setError(typeof data.error === 'string' ? tr(data.error) : tr('Une erreur est survenue.'))
         return
       }
       await refresh()
@@ -101,7 +103,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
       body: JSON.stringify({ actif: !s.actif }),
     })
     if (!res.ok) {
-      setMessage("Impossible de modifier ce service pour l'instant.")
+      setMessage(tr("Impossible de modifier ce service pour l'instant."))
       return
     }
     setServices((prev) => prev.map((p) => (p.id === s.id ? { ...p, actif: !p.actif } : p)))
@@ -109,7 +111,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
 
   async function supprimer(s: Service) {
     setMessage(null)
-    if (!confirm(`Supprimer définitivement « ${s.nom} » ? Cette action est irréversible.`)) return
+    if (!confirm(tr('Supprimer définitivement « {nom} » ? Cette action est irréversible.', { nom: s.nom }))) return
 
     let res = await fetch(`/api/services/${s.id}`, { method: 'DELETE' })
     let data = await res.json().catch(() => ({}))
@@ -118,14 +120,14 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
     if (res.status === 409 && data.rendezVous) {
       const { total, aVenir, passes } = data.rendezVous as { total: number; aVenir: number; passes: number }
       const detail = [
-        passes > 0 ? `${passes} rendez-vous terminé${passes > 1 ? 's' : ''} ou annulé${passes > 1 ? 's' : ''} (leur historique et le chiffre d'affaires associé seront effacés)` : '',
-        aVenir > 0 ? `${aVenir} rendez-vous à venir (les clients qui ont laissé un email seront prévenus de l'annulation)` : '',
+        passes > 0 ? tr("{passes} rendez-vous terminé(s) ou annulé(s) (leur historique et le chiffre d'affaires associé seront effacés)", { passes }) : '',
+        aVenir > 0 ? tr("{aVenir} rendez-vous à venir (les clients qui ont laissé un email seront prévenus de l'annulation)", { aVenir }) : '',
       ]
         .filter(Boolean)
         .join('\n- ')
       if (
         !confirm(
-          `« ${s.nom} » figure dans ${total} rendez-vous :\n- ${detail}\n\nCes rendez-vous seront supprimés en entier, même s'ils contiennent d'autres prestations. Les supprimer avec ce service, définitivement ?\n\nPour garder l'historique, annulez ici et choisissez plutôt « Désactiver ».`,
+          tr("« {nom} » figure dans {total} rendez-vous :\n- {detail}\n\nCes rendez-vous seront supprimés en entier, même s'ils contiennent d'autres prestations. Les supprimer avec ce service, définitivement ?\n\nPour garder l'historique, annulez ici et choisissez plutôt « Désactiver ».", { nom: s.nom, total, detail }),
         )
       )
         return
@@ -134,12 +136,16 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
     }
 
     if (!res.ok) {
-      setMessage(data.error ?? 'Suppression impossible.')
+      setMessage(tr(data.error) ?? tr('Suppression impossible.'))
       return
     }
     setServices((prev) => prev.filter((p) => p.id !== s.id))
     if (data.rendezVousSupprimes) {
-      setMessage(`« ${s.nom} » a été supprimé avec ${data.rendezVousSupprimes} rendez-vous${data.clientsPrevenus ? ` ; ${data.clientsPrevenus} client${data.clientsPrevenus > 1 ? 's' : ''} prévenu${data.clientsPrevenus > 1 ? 's' : ''} par email` : ''}.`)
+      setMessage(
+        data.clientsPrevenus
+          ? tr('« {nom} » a été supprimé avec {n} rendez-vous ; {clients} client(s) prévenu(s) par email.', { nom: s.nom, n: data.rendezVousSupprimes, clients: data.clientsPrevenus })
+          : tr('« {nom} » a été supprimé avec {n} rendez-vous.', { nom: s.nom, n: data.rendezVousSupprimes }),
+      )
     }
   }
 
@@ -147,7 +153,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 22 }}>
         <button type="button" className="ad-btn gold" onClick={openCreate}>
-          <Plus aria-hidden="true" /> Ajouter un service
+          <Plus aria-hidden="true" /> {tr('Ajouter un service')}
         </button>
       </div>
 
@@ -169,42 +175,42 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
                 {s.description && <div className="sub">{s.description}</div>}
                 <div className="meta">
                   <span className="ad-price">{formatPrix(Number(s.prix))}</span>
-                  <span className="ad-tag mut">{s.duree} min</span>
+                  <span className="ad-tag mut">{s.duree} {tr('min')}</span>
                   {s.categorie && <span className="ad-tag mut">{s.categorie}</span>}
-                  {!s.actif && <span className="ad-tag red">Désactivé</span>}
+                  {!s.actif && <span className="ad-tag red">{tr('Désactivé')}</span>}
                 </div>
               </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="button" className="ad-btn line sm" onClick={() => openEdit(s)}>
-                <Pencil aria-hidden="true" /> Modifier
+                <Pencil aria-hidden="true" /> {tr('Modifier')}
               </button>
               <button type="button" className={`ad-btn sm ${s.actif ? 'danger' : 'line'}`} onClick={() => toggleActif(s)}>
-                <Power aria-hidden="true" /> {s.actif ? 'Désactiver' : 'Activer'}
+                <Power aria-hidden="true" /> {s.actif ? tr('Désactiver') : tr('Activer')}
               </button>
               <button type="button" className="ad-btn sm danger" onClick={() => supprimer(s)}>
-                <Trash2 aria-hidden="true" /> Supprimer
+                <Trash2 aria-hidden="true" /> {tr('Supprimer')}
               </button>
             </div>
           </article>
         ))}
-        {services.length === 0 && <p className="ad-empty">Aucun service pour le moment.</p>}
+        {services.length === 0 && <p className="ad-empty">{tr('Aucun service pour le moment.')}</p>}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Modifier le service' : 'Ajouter un service'}</DialogTitle>
-            <DialogDescription>Renseignez le nom, le prix et la durée de la prestation.</DialogDescription>
+            <DialogTitle>{editing ? tr('Modifier le service') : tr('Ajouter un service')}</DialogTitle>
+            <DialogDescription>{tr('Renseignez le nom, le prix et la durée de la prestation.')}</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="nom">Nom</Label>
+              <Label htmlFor="nom">{tr('Nom')}</Label>
               <Input id="nom" required value={form.nom} onChange={(e) => setForm((f) => ({ ...f, nom: e.target.value }))} className="mt-1.5" />
             </div>
             <div>
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">{tr('Description')}</Label>
               <Textarea
                 id="description"
                 value={form.description}
@@ -215,7 +221,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="prix">Prix (DT)</Label>
+                <Label htmlFor="prix">{tr('Prix (DT)')}</Label>
                 <Input
                   id="prix"
                   type="number"
@@ -228,7 +234,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
                 />
               </div>
               <div>
-                <Label htmlFor="duree">Durée (minutes)</Label>
+                <Label htmlFor="duree">{tr('Durée (minutes)')}</Label>
                 <Input
                   id="duree"
                   type="number"
@@ -242,13 +248,13 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
               </div>
             </div>
             <div>
-              <Label htmlFor="categorie">Catégorie</Label>
+              <Label htmlFor="categorie">{tr('Catégorie')}</Label>
               <Input
                 id="categorie"
                 value={form.categorie}
                 onChange={(e) => setForm((f) => ({ ...f, categorie: e.target.value }))}
                 className="mt-1.5"
-                placeholder="Coupe, Barbe, Couleur..."
+                placeholder={tr('Coupe, Barbe, Couleur...')}
               />
             </div>
 
@@ -257,7 +263,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
             <DialogFooter>
               <Button type="submit" disabled={loading}>
                 {loading && <Loader2 className="size-4 animate-spin" />}
-                Enregistrer
+                {tr('Enregistrer')}
               </Button>
             </DialogFooter>
           </form>

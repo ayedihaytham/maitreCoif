@@ -3,6 +3,7 @@
 import { useClerk } from '@clerk/nextjs'
 import { LogOut } from 'lucide-react'
 
+import { useT } from '@/components/i18n/langue'
 import { Button } from '@/components/ui/button'
 
 // À n'afficher que pour une session du personnel : useClerk() exige que le
@@ -18,13 +19,14 @@ export function StaffSignOutButton({
   label?: string
 }) {
   const { signOut } = useClerk()
+  const t = useT()
 
   return (
     <Button
       type="button"
       variant={variant}
       size={label ? 'default' : 'icon-sm'}
-      aria-label="Se déconnecter"
+      aria-label={t('Se déconnecter')}
       onClick={() => signOut({ redirectUrl })}
     >
       <LogOut className="size-3.5" />

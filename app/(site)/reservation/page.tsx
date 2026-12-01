@@ -4,11 +4,15 @@ import { ReservationWizard } from '@/components/reservation/wizard'
 import { chargerPacksPrestations } from '@/lib/boutique'
 import { attribuerPortraits } from '@/lib/portraits'
 import { prisma } from '@/lib/prisma'
-import { maintenantSalon } from '@/lib/slots'
+import { maintenantSalon } from '@/lib/slots'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Réservation',
-  description: 'Réservez votre rendez-vous en ligne chez Maitre Coif.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Réservation'),
+    description: t('Réservez votre rendez-vous en ligne chez Maitre Coif.'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
@@ -19,6 +23,7 @@ export default async function ReservationPage({
   searchParams: Promise<{ coiffeurId?: string; serviceId?: string; packId?: string }>
 }) {
   const { coiffeurId, serviceId, packId } = await searchParams
+  const t = await getT()
 
   const [coiffeurs, services, packs] = await Promise.all([
     prisma.user.findMany({
@@ -33,7 +38,7 @@ export default async function ReservationPage({
 
   const coiffeursForClient = attribuerPortraits(coiffeurs).map(({ photo: _photo, role, ...c }) => ({
     ...c,
-    role: role === 'ADMIN' ? 'Gérant · Fondateur' : 'Coiffeur',
+    role: role === 'ADMIN' ? t('Gérant · Fondateur') : t('Coiffeur'),
   }))
   const servicesForClient = services.map((s) => ({ ...s, prix: Number(s.prix) }))
   const packsForClient = packs.map((k) => ({
@@ -51,13 +56,12 @@ export default async function ReservationPage({
   return (
     <main>
       <div className="wrap page-head sec">
-        <div className="lbl">Prendre rendez-vous</div>
+        <div className="lbl">{t('Prendre rendez-vous')}</div>
         <h1 className="page-h1">
-          Réservez <em>votre rendez-vous.</em>
+          {t('Réservez')} <em>{t('votre rendez-vous.')}</em>
         </h1>
         <p className="lead">
-          Choisissez votre coiffeur, votre prestation (ou un pack), puis le créneau qui vous convient. Aucun compte n&apos;est requis :
-          la confirmation est immédiate.
+          {t("Choisissez votre coiffeur, votre prestation (ou un pack), puis le créneau qui vous convient. Aucun compte n'est requis : la confirmation est immédiate.")}
         </p>
 
         <ReservationWizard

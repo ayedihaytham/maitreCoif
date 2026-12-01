@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { Star } from 'lucide-react'
 
+import { useT } from '@/components/i18n/langue'
 import { cn } from '@/lib/utils'
 
 export interface AvisAffiche {
@@ -18,6 +19,7 @@ export interface AvisAffiche {
 // points pour passer de l'un à l'autre.
 export function ReviewCarousel({ avis }: { avis: AvisAffiche[] }) {
   const [index, setIndex] = useState(0)
+  const t = useT()
   const a = avis[index] ?? avis[0]
   if (!a) return null
 
@@ -34,7 +36,7 @@ export function ReviewCarousel({ avis }: { avis: AvisAffiche[] }) {
             </span>
           ))}
         </p>
-        <div className="stars" role="img" aria-label={`${a.note} étoiles sur 5`}>
+        <div className="stars" role="img" aria-label={t('{n} étoiles sur 5', { n: a.note })}>
           {Array.from({ length: a.note }).map((_, i) => (
             <Star key={i} className="size-5" fill="currentColor" aria-hidden="true" />
           ))}
@@ -48,13 +50,13 @@ export function ReviewCarousel({ avis }: { avis: AvisAffiche[] }) {
       </blockquote>
 
       {avis.length > 1 && (
-        <div className="dots" role="group" aria-label="Choisir un avis">
+        <div className="dots" role="group" aria-label={t('Choisir un avis')}>
           {avis.map((x, i) => (
             <button
               key={x.id}
               type="button"
               className={cn('dot', i === index && 'on')}
-              aria-label={`Avis de ${x.client}`}
+              aria-label={t('Avis de {nom}', { nom: x.client })}
               aria-current={i === index}
               onClick={() => setIndex(i)}
             />

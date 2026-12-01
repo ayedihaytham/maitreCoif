@@ -4,15 +4,20 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
 import { AdminPageHead } from '@/components/admin/page-head'
 import { prisma } from '@/lib/prisma'
-import { EquipeManager } from '@/components/admin/equipe-manager'
+import { EquipeManager } from '@/components/admin/equipe-manager'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Équipe',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Équipe'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminEquipePage() {
+  const tr = await getT()
   const session = await auth()
   if (session?.user.role !== 'ADMIN') redirect('/planning')
 
@@ -41,10 +46,10 @@ export default async function AdminEquipePage() {
         section="Équipe"
         titre={
           <>
-            L&apos;<em>équipe.</em>
+            {tr("L'")}<em>{tr('équipe.')}</em>
           </>
         }
-        description="Ajoutez un membre : il reçoit automatiquement une invitation par email pour créer son accès au back-office."
+        description={tr('Ajoutez un membre : il reçoit automatiquement une invitation par email pour créer son accès au back-office.')}
       />
       <div className="ad-body">
         <EquipeManager initial={equipe} />

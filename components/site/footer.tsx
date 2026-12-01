@@ -1,6 +1,7 @@
 import { ThemeLogo } from '@/components/theme-logo'
 
 import { getHorairesSalon } from '@/lib/horaires'
+import { getLangue, getT } from '@/lib/i18n/serveur'
 import { prisma } from '@/lib/prisma'
 
 function InstagramIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -23,6 +24,7 @@ function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
 
 // Pied de page en « générique de fin ».
 export async function Footer() {
+  const [t, langue] = await Promise.all([getT(), getLangue()])
   const [equipe, gerants, horaires] = await Promise.all([
     prisma.user.findMany({
       where: { role: { in: ['COIFFEUR', 'ADMIN'] }, actif: true },
@@ -36,7 +38,7 @@ export async function Footer() {
       orderBy: { dateCreation: 'asc' },
       select: { prenom: true, nom: true, telephone: true },
     }),
-    getHorairesSalon(),
+    getHorairesSalon(langue),
   ])
   const [premier, ...autres] = equipe.map((m) => `${m.prenom} ${m.nom}`)
   const contacts = gerants.filter((g) => g.telephone?.trim())
@@ -49,13 +51,13 @@ export async function Footer() {
 
         <div className="cred" style={{ '--cols': colonnes } as React.CSSProperties}>
           <div>
-            <div className="lbl">L&apos;adresse</div>
+            <div className="lbl">{t("L'adresse")}</div>
             <p>
-              Route Afran Km 5<small>Sfax, Tunisie</small>
+              {t('Route Afran Km 5')}<small>{t('Sfax, Tunisie')}</small>
             </p>
           </div>
           <div>
-            <div className="lbl">Horaires</div>
+            <div className="lbl">{t('Horaires')}</div>
             {horaires.length > 0 ? (
               horaires.map((h) => (
                 <p key={h.jours}>
@@ -64,18 +66,18 @@ export async function Footer() {
                 </p>
               ))
             ) : (
-              <p>Sur rendez-vous</p>
+              <p>{t('Sur rendez-vous')}</p>
             )}
-            <small>Sur rendez-vous uniquement</small>
+            <small>{t('Sur rendez-vous uniquement')}</small>
           </div>
           {contacts.length > 0 && (
             <div>
-              <div className="lbl">{contacts.length > 1 ? 'Contacts' : 'Contact'}</div>
+              <div className="lbl">{contacts.length > 1 ? t('Contacts') : t('Contact')}</div>
               {contacts.map((g) => (
                 <p key={g.telephone}>
                   <a href={`tel:${g.telephone!.replace(/[^\d+]/g, '')}`}>{g.telephone}</a>
                   <small>
-                    {g.prenom} {g.nom} · Gérant
+                    {g.prenom} {g.nom} · {t('Gérant')}
                   </small>
                 </p>
               ))}
@@ -83,7 +85,7 @@ export async function Footer() {
           )}
           {premier && (
             <div>
-              <div className="lbl">L&apos;équipe</div>
+              <div className="lbl">{t("L'équipe")}</div>
               <p>
                 {premier}
                 {autres.length > 0 && <small>{autres.join(' · ')}</small>}
@@ -109,7 +111,7 @@ export async function Footer() {
 
         <div className="legal">
           <span>© {new Date().getFullYear()} Maitre Coif</span>
-          <span>Sfax · Tunisie</span>
+          <span>{t('Sfax · Tunisie')}</span>
         </div>
       </div>
     </footer>

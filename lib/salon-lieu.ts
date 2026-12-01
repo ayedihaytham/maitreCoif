@@ -2,7 +2,9 @@
 // NEXT_PUBLIC_SALON_MAP_QUERY peut contenir des coordonnées « lat,lng » (le plus fiable)
 // ou le nom exact de la fiche Google Maps ; à défaut, on cherche par nom et adresse.
 
-export const SALON_ADRESSE = 'Route Afran Km 5, Sfax, Tunisie'
+import { n_ } from '@/lib/i18n'
+
+export const SALON_ADRESSE = n_('Route Afran Km 5, Sfax, Tunisie')
 
 const REQUETE = process.env.NEXT_PUBLIC_SALON_MAP_QUERY?.trim() || `Maitre Coif, ${SALON_ADRESSE}`
 

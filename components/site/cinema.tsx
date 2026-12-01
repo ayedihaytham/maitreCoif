@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { useT } from '@/components/i18n/langue'
+import { n_ } from '@/lib/i18n'
 import { borner } from '@/lib/utils'
 
-const SCENES = ['Ouverture', 'Prestations', 'Le salon', 'Galerie', "L'équipe", 'Avis', 'Fin', 'Boutique', 'Accès', 'Packs']
+const SCENES = [n_('Ouverture'), n_('Prestations'), n_('Le salon'), n_('Galerie'), n_("L'équipe"), n_('Avis'), n_('Fin'), n_('Boutique'), n_('Accès'), n_('Packs')]
 
 const tous = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel))
 
@@ -41,6 +43,7 @@ interface Pellicule {
  * calculée à partir de mesures prises hors défilement, donc sans relire la page à chaque image.
  */
 export function Cinema({ hud: avecLecteur = true }: { hud?: boolean }) {
+  const t = useT()
   const hud = useRef<HTMLDivElement>(null)
   const fill = useRef<HTMLDivElement>(null)
   const marques = useRef<(HTMLButtonElement | null)[]>([])
@@ -250,7 +253,7 @@ export function Cinema({ hud: avecLecteur = true }: { hud?: boolean }) {
       {avecLecteur && (
         <>
           {/* Lecteur : scène courante et barre de lecture cliquable */}
-          <div className="h-hud" ref={hud} role="group" aria-label="Navigation dans la page : sections">
+          <div className="h-hud" ref={hud} role="group" aria-label={t('Navigation dans la page : sections')}>
             <div className="h-hud-track">
               <div className="h-hud-fill" ref={fill} />
               {SCENES.map((nom, n) => (
@@ -258,8 +261,8 @@ export function Cinema({ hud: avecLecteur = true }: { hud?: boolean }) {
                   key={nom}
                   type="button"
                   className={n === ouvert ? 'h-mark ouvert' : 'h-mark'}
-                  data-nom={nom}
-                  aria-label={`Aller à la section : ${nom}`}
+                  data-nom={t(nom)}
+                  aria-label={t('Aller à la section : {nom}', { nom: t(nom) })}
                   ref={(el) => {
                     marques.current[n] = el
                   }}

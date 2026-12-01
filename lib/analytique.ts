@@ -3,12 +3,13 @@
 // atteindre le navigateur. Chaque rubrique est lue par sa propre requête : si l'une échoue, les
 // autres s'affichent quand même et l'erreur est signalée à l'administrateur.
 import { maintenantSalon } from '@/lib/slots'
+import { n_ } from '@/lib/i18n'
 
 export type PeriodeJours = 7 | 30 | 90
 export const PERIODES_ANALYTIQUE: { jours: PeriodeJours; libelle: string }[] = [
-  { jours: 7, libelle: '7 jours' },
-  { jours: 30, libelle: '30 jours' },
-  { jours: 90, libelle: '90 jours' },
+  { jours: 7, libelle: n_('7 jours') },
+  { jours: 30, libelle: n_('30 jours') },
+  { jours: 90, libelle: n_('90 jours') },
 ]
 
 export function lirePeriode(valeur: string | undefined): PeriodeJours {
@@ -116,30 +117,30 @@ const nombre = (v: unknown) => {
 const texte = (v: unknown, defaut = '') => (v === null || v === undefined || v === '' ? defaut : String(v))
 
 export const LIBELLES_PAGES: Record<string, string> = {
-  '/': 'Accueil',
-  '/services': 'Services',
-  '/equipe': 'Notre équipe',
-  '/galerie': 'Galerie',
-  '/reservation': 'Réservation',
-  '/suivi': 'Suivi de réservation',
-  '/connexion': 'Connexion',
-  '/inscription': 'Inscription',
-  '/compte': 'Espace client',
+  '/': n_('Accueil'),
+  '/services': n_('Services'),
+  '/equipe': n_('Notre équipe'),
+  '/galerie': n_('Galerie'),
+  '/reservation': n_('Réservation'),
+  '/suivi': n_('Suivi de réservation'),
+  '/connexion': n_('Connexion'),
+  '/inscription': n_('Inscription'),
+  '/compte': n_('Espace client'),
 }
 export const LIBELLES_CLICS: Record<string, string> = {
-  'reserver-accueil': 'Réserver · haut de l’accueil',
-  'reserver-barre': 'Réserver · barre du haut',
-  'reserver-menu': 'Réserver · menu mobile',
-  'reserver-prestation': 'Réserver une prestation',
-  'reserver-coiffeur': 'Réserver avec un coiffeur',
-  'reserver-fin': 'Réserver · bas de l’accueil',
-  'tous-les-services': 'Voir tous les services',
-  'toute-la-galerie': 'Voir toute la galerie',
-  'toute-l-equipe': 'Voir toute l’équipe',
-  theme: 'Changement de thème',
+  'reserver-accueil': n_('Réserver · haut de l’accueil'),
+  'reserver-barre': n_('Réserver · barre du haut'),
+  'reserver-menu': n_('Réserver · menu mobile'),
+  'reserver-prestation': n_('Réserver une prestation'),
+  'reserver-coiffeur': n_('Réserver avec un coiffeur'),
+  'reserver-fin': n_('Réserver · bas de l’accueil'),
+  'tous-les-services': n_('Voir tous les services'),
+  'toute-la-galerie': n_('Voir toute la galerie'),
+  'toute-l-equipe': n_('Voir toute l’équipe'),
+  theme: n_('Changement de thème'),
 }
-const LIBELLES_APPAREILS: Record<string, string> = { Desktop: 'Ordinateur', Mobile: 'Téléphone', Tablet: 'Tablette' }
-export const ETAPES_ENTONNOIR = ['Ont ouvert la réservation', 'Ont choisi un coiffeur', 'Ont choisi leurs prestations', 'Ont choisi un créneau', 'Réservation confirmée']
+const LIBELLES_APPAREILS: Record<string, string> = { Desktop: n_('Ordinateur'), Mobile: n_('Téléphone'), Tablet: n_('Tablette') }
+export const ETAPES_ENTONNOIR = [n_('Ont ouvert la réservation'), n_('Ont choisi un coiffeur'), n_('Ont choisi leurs prestations'), n_('Ont choisi un créneau'), n_('Réservation confirmée')]
 
 /** Une ligne par jour de la période, y compris les jours sans visite (à zéro). */
 export function remplirSerie(brut: Analytique['serie'], jours: number, aujourdhuiISO: string): Analytique['serie'] {

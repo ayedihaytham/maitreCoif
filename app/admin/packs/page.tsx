@@ -5,15 +5,20 @@ import { AdminPageHead } from '@/components/admin/page-head'
 import { PacksManager } from '@/components/admin/packs-manager'
 import { auth } from '@/lib/auth'
 import { listerPacksAdmin } from '@/lib/boutique-admin'
-import { prisma } from '@/lib/prisma'
+import { prisma } from '@/lib/prisma'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Packs',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Packs'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPacksPage() {
+  const tr = await getT()
   const session = await auth()
   if (session?.user.role !== 'ADMIN') redirect('/planning')
 
@@ -28,10 +33,10 @@ export default async function AdminPacksPage() {
         section="Gestion"
         titre={
           <>
-            Les <em>packs.</em>
+            {tr('Les')}{' '}<em>{tr('packs.')}</em>
           </>
         }
-        description="Un pack regroupe plusieurs prestations à un prix avantageux. Le client le réserve comme une prestation : il voit le prix normal barré, le prix du pack et son économie."
+        description={tr('Un pack regroupe plusieurs prestations à un prix avantageux. Le client le réserve comme une prestation : il voit le prix normal barré, le prix du pack et son économie.')}
       />
       <div className="ad-body">
         <PacksManager

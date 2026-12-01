@@ -4,9 +4,13 @@ import { redirect } from 'next/navigation'
 import { StatistiquesView } from '@/components/admin/statistiques-view'
 import { auth } from '@/lib/auth'
 import { getStatistiques, type Periode } from '@/lib/statistiques'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Statistiques',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Statistiques'),
+  }
 }
 
 export const dynamic = 'force-dynamic'

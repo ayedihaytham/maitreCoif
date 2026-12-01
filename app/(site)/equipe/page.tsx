@@ -8,11 +8,16 @@ import { PortraitRond } from '@/components/site/portrait'
 import { Projecteur, ProjecteurDefs } from '@/components/site/projecteur'
 import { Reveal } from '@/components/site/reveal'
 import { attribuerPortraits } from '@/lib/portraits'
+import { n_ } from '@/lib/i18n'
 import { prisma } from '@/lib/prisma'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Notre équipe',
-  description: "Découvrez l'équipe de coiffeurs et barbiers de Maitre Coif.",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Notre équipe'),
+    description: t("Découvrez l'équipe de coiffeurs et barbiers de Maitre Coif."),
+  }
 }
 
 export const revalidate = 60
@@ -36,7 +41,7 @@ async function getEquipe() {
       id: c.id,
       prenom: c.prenom,
       nom: `${c.prenom} ${c.nom}`,
-      role: c.role === 'ADMIN' ? 'Gérant · Fondateur' : 'Coiffeur',
+      role: c.role === 'ADMIN' ? n_('Gérant · Fondateur') : n_('Coiffeur'),
       specialites: c.specialites,
       bio: c.bio,
       note: moyenne ? moyenne.toFixed(1).replace('.', ',') : null,
@@ -46,24 +51,24 @@ async function getEquipe() {
 }
 
 export default async function EquipePage() {
-  const equipe = await getEquipe()
+  const [equipe, t] = await Promise.all([getEquipe(), getT()])
 
   return (
     <main>
       <Cinema hud={false} />
       <PageHero
-        etiquette="L'équipe"
+        etiquette={n_("L'équipe")}
         image="/maitre-coif-team.png"
-        lignes={[{ t: 'Des gestes précis.' }, { t: 'Des styles singuliers.', or: true }]}
-        texte="Une équipe de passionnés, réunie autour d'une même exigence : révéler votre style avec justesse, dans un cadre où chaque détail compte. Choisissez votre coiffeur et trouvez le créneau qui vous ressemble."
+        lignes={[{ t: n_('Des gestes précis.') }, { t: n_('Des styles singuliers.'), or: true }]}
+        texte={n_("Une équipe de passionnés, réunie autour d'une même exigence : révéler votre style avec justesse, dans un cadre où chaque détail compte. Choisissez votre coiffeur et trouvez le créneau qui vous ressemble.")}
       />
-      <section className="h-cast page" data-track aria-label="Les coiffeurs">
+      <section className="h-cast page" data-track aria-label={t('Les coiffeurs')}>
         <div className="h-cast-word" aria-hidden="true">
-          ÉQUIPE
+          {t('ÉQUIPE')}
         </div>
         <div className="wrap">
           {equipe.length === 0 ? (
-            <p className="empty-state">L&apos;équipe sera bientôt annoncée.</p>
+            <p className="empty-state">{t("L'équipe sera bientôt annoncée.")}</p>
           ) : (
             <>
             <ProjecteurDefs />
@@ -72,7 +77,7 @@ export default async function EquipePage() {
                 <Reveal as="article" key={m.id} className="h-cs" delay={i % 3}>
                   <Projecteur />
                   <div className="tag">
-                    <b>{m.role}</b>
+                    <b>{t(m.role)}</b>
                   </div>
                   <PortraitRond portrait={m.portrait} nom={m.nom} />
                   <h2 style={{ position: 'relative', margin: '30px 0 0', font: '400 clamp(28px,3.2vw,40px)/1.05 var(--mc-serif)' }}>{m.nom}</h2>
@@ -93,7 +98,7 @@ export default async function EquipePage() {
                   )}
                   {m.bio && <p>{m.bio}</p>}
                   <Link className="tlink" href={`/reservation?coiffeurId=${m.id}`} data-ph="reserver-coiffeur">
-                    Voir ses disponibilités <ArrowRight className="size-3.5" aria-hidden="true" />
+                    {t('Voir ses disponibilités')} <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </Reveal>
               ))}

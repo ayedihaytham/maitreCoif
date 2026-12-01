@@ -1,9 +1,13 @@
 import { StaffClerkForm } from '@/components/auth/staff-clerk-form'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Créer mon accès équipe',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Créer mon accès équipe'),
+  }
 }
 
 // Page d'arrivée des invitations envoyées depuis la page Équipe du back-office :
@@ -18,7 +22,7 @@ type Props = {
 }
 
 export default async function InscriptionEquipePage({ params, searchParams }: Props) {
-  const [{ 'sign-up': etapes }, requete] = await Promise.all([params, searchParams])
+  const [{ 'sign-up': etapes }, requete, t] = await Promise.all([params, searchParams, getT()])
   // Les étapes suivantes du parcours (/inscription/continue, …) n'ont plus le jeton dans l'adresse.
   const estPremiereEtape = !etapes || etapes.length === 0
   const invite = Boolean(requete.__clerk_ticket)
@@ -26,21 +30,20 @@ export default async function InscriptionEquipePage({ params, searchParams }: Pr
 
   return (
     <main className="es-main">
-      <div className="lbl">Espace salon · Invitation</div>
+      <div className="lbl">{t('Espace salon · Invitation')}</div>
       <h1>
-        Créer mon <em>accès.</em>
+        {t('Créer mon')} <em>{t('accès.')}</em>
       </h1>
       <div className="es-card">
         {!configure ? (
-          <p className="es-lead">L&apos;authentification de l&apos;équipe n&apos;est pas configurée sur ce déploiement (clés Clerk manquantes).</p>
+          <p className="es-lead">{t("L'authentification de l'équipe n'est pas configurée sur ce déploiement (clés Clerk manquantes).")}</p>
         ) : estPremiereEtape && !invite ? (
           <div>
             <p className="es-lead">
-              L&apos;inscription se fait uniquement sur invitation. Demandez au gérant de vous inviter depuis la page
-              « Équipe » : vous recevrez un email avec un lien personnel.
+              {t("L'inscription se fait uniquement sur invitation. Demandez au gérant de vous inviter depuis la page « Équipe » : vous recevrez un email avec un lien personnel.")}
             </p>
             <Link href="/connexion" className="es-back" style={{ display: 'inline-block' }}>
-              J&apos;ai déjà un accès : me connecter
+              {t("J'ai déjà un accès : me connecter")}
             </Link>
           </div>
         ) : (

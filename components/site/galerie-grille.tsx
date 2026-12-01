@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
+import { useT } from '@/components/i18n/langue'
 import { suivre } from '@/lib/analytics'
 
 export interface PhotoGalerie {
@@ -16,6 +17,7 @@ const src = (id: string) => `/api/galerie/${id}/image`
 /** Grille de photos du salon ; un clic ouvre la photo en grand (flèches du clavier pour naviguer). */
 export function GalerieGrille({ photos }: { photos: PhotoGalerie[] }) {
   const [ouverte, setOuverte] = useState<number | null>(null)
+  const t = useT()
   const dialogue = useRef<HTMLDialogElement>(null)
   const declencheur = useRef<HTMLElement | null>(null)
 
@@ -51,14 +53,14 @@ export function GalerieGrille({ photos }: { photos: PhotoGalerie[] }) {
             <button
               type="button"
               className="gal-item"
-              aria-label={p.legende ? `Agrandir : ${p.legende}` : `Agrandir la photo ${i + 1}`}
+              aria-label={p.legende ? t('Agrandir : {legende}', { legende: p.legende }) : t('Agrandir la photo {n}', { n: i + 1 })}
               onClick={(e) => {
                 declencheur.current = e.currentTarget
                 setOuverte(i)
                 suivre('galerie_photo_ouverte')
               }}
             >
-              <Image src={src(p.id)} alt={p.legende || `Photo ${i + 1} du salon Maitre Coif`} fill sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw" />
+              <Image src={src(p.id)} alt={p.legende || t('Photo {n} du salon Maitre Coif', { n: i + 1 })} fill sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw" />
               {p.legende && <span className="gal-cap">{p.legende}</span>}
             </button>
           </li>
@@ -68,7 +70,7 @@ export function GalerieGrille({ photos }: { photos: PhotoGalerie[] }) {
       <dialog
         ref={dialogue}
         className="gal-dialog"
-        aria-label="Photo agrandie"
+        aria-label={t('Photo agrandie')}
         onClose={() => {
           setOuverte(null)
           declencheur.current?.focus()
@@ -78,19 +80,19 @@ export function GalerieGrille({ photos }: { photos: PhotoGalerie[] }) {
         {photo && (
           <figure className="gal-fig">
             {/* eslint-disable-next-line @next/next/no-img-element -- photo agrandie : taille d'origine, une seule à la fois */}
-            <img src={src(photo.id)} alt={photo.legende || 'Photo du salon Maitre Coif'} />
+            <img src={src(photo.id)} alt={photo.legende || t('Photo du salon Maitre Coif')} />
             {photo.legende && <figcaption>{photo.legende}</figcaption>}
           </figure>
         )}
-        <button type="button" className="gal-btn gal-close" onClick={fermer} aria-label="Fermer">
+        <button type="button" className="gal-btn gal-close" onClick={fermer} aria-label={t('Fermer')}>
           <X aria-hidden="true" />
         </button>
         {photos.length > 1 && (
           <>
-            <button type="button" className="gal-btn gal-prev" onClick={() => aller(-1)} aria-label="Photo précédente">
+            <button type="button" className="gal-btn gal-prev" onClick={() => aller(-1)} aria-label={t('Photo précédente')}>
               <ChevronLeft aria-hidden="true" />
             </button>
-            <button type="button" className="gal-btn gal-next" onClick={() => aller(1)} aria-label="Photo suivante">
+            <button type="button" className="gal-btn gal-next" onClick={() => aller(1)} aria-label={t('Photo suivante')}>
               <ChevronRight aria-hidden="true" />
             </button>
           </>

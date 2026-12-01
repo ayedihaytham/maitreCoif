@@ -11,15 +11,22 @@ import { chargerPacksPrestations } from '@/lib/boutique'
 import { prisma } from '@/lib/prisma'
 import { formatPrix } from '@/lib/utils'
 
-export const metadata: Metadata = {
-  title: 'Nos services',
-  description: 'Découvrez les prestations proposées par Maitre Coif : coupe, barbe, coloration, soins.',
+import { getT } from '@/lib/i18n/serveur'
+import { n_ } from '@/lib/i18n'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Nos services'),
+    description: t('Découvrez les prestations proposées par Maitre Coif : coupe, barbe, coloration, soins.'),
+  }
 }
 
 // Les places restantes d'un pack changent avec les réservations : régénération assez fréquente.
 export const revalidate = 30
 
 export default async function ServicesPage() {
+  const t = await getT()
   const [services, packs] = await Promise.all([
     prisma.service.findMany({ where: { actif: true }, orderBy: [{ categorie: 'asc' }, { prix: 'asc' }] }),
     // Les packs ne doivent jamais empêcher la liste des services de s'afficher.
@@ -33,10 +40,10 @@ export default async function ServicesPage() {
     <main>
       <Cinema hud={false} />
       <PageHero
-        etiquette="Nos prestations"
+        etiquette={n_('Nos prestations')}
         image="/maitre-coif-interieur.jpg"
-        lignes={[{ t: 'Nos' }, { t: 'services.', or: true }]}
-        texte="Des prestations pensées pour chaque style, à l'unité ou réunies en packs, réalisées avec des produits professionnels et un savoir-faire exigeant. Tarifs en dinars tunisiens (DT), à régler au salon."
+        lignes={[{ t: n_('Nos') }, { t: n_('services.'), or: true }]}
+        texte={n_("Des prestations pensées pour chaque style, à l'unité ou réunies en packs, réalisées avec des produits professionnels et un savoir-faire exigeant. Tarifs en dinars tunisiens (DT), à régler au salon.")}
       />
       <div className="wrap s-page sec">
         <ServicesOnglets
@@ -46,14 +53,14 @@ export default async function ServicesPage() {
             <>
         {services.length === 0 ? (
           <p className="empty-state" style={{ marginTop: 56 }}>
-            Aucun service disponible pour le moment.
+            {t('Aucun service disponible pour le moment.')}
           </p>
         ) : (
           <div className="s-list">
             {categories.map((categorie) => (
               <div key={categorie}>
                 <Reveal className="s-cat">
-                  <div className="lbl">{categorie}</div>
+                  <div className="lbl">{categorie === 'Autres' ? t('Autres') : categorie}</div>
                 </Reveal>
                 {services
                   .filter((s) => (s.categorie || 'Autres') === categorie)
@@ -70,11 +77,11 @@ export default async function ServicesPage() {
                         </div>
                         <div className="d">
                           <Clock className="size-3.5" aria-hidden="true" />
-                          {s.duree} min
+                          {t('{n} min', { n: s.duree })}
                         </div>
                         <div className="p">{formatPrix(Number(s.prix))}</div>
                         <Link className="btn btn-ghost btn-sm" href={`/reservation?serviceId=${s.id}`} data-ph="reserver-prestation">
-                          Réserver
+                          {t('Réserver')}
                         </Link>
                       </Reveal>
                     )

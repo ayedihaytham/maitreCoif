@@ -8,6 +8,8 @@ import { RdvDialog, type RdvADeplacer } from '@/components/admin/rdv-dialog'
 import { prestationsDuRendezVous } from '@/lib/prestations-utils'
 import { cn, formatPrix } from '@/lib/utils'
 import type { Role } from '@prisma/client'
+import { useLocale, useT } from '@/components/i18n/langue'
+import { n_ } from '@/lib/i18n'
 
 interface Coiffeur {
   id: string
@@ -30,10 +32,10 @@ interface RendezVous {
 }
 
 const STATUT_LABEL: Record<RendezVous['statut'], string> = {
-  EN_ATTENTE: 'À confirmer',
-  CONFIRME: 'Confirmé',
-  TERMINE: 'Terminé',
-  ANNULE: 'Annulé',
+  EN_ATTENTE: n_('À confirmer'),
+  CONFIRME: n_('Confirmé'),
+  TERMINE: n_('Terminé'),
+  ANNULE: n_('Annulé'),
 }
 
 const STATUT_TAG: Record<RendezVous['statut'], string> = {
@@ -70,6 +72,8 @@ function maintenantSalon() {
 }
 
 export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; currentUserId: string; coiffeurs: Coiffeur[] }) {
+  const tr = useT()
+  const locale = useLocale()
   const [maintenant, setMaintenant] = useState(maintenantSalon)
   const [date, setDate] = useState(() => maintenantSalon().dateISO)
   const [scope, setScope] = useState<'equipe' | 'moi'>(role === 'ADMIN' ? 'equipe' : 'moi')
@@ -192,7 +196,7 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
     setDate(d.toISOString().slice(0, 10))
   }
 
-  const dateLongue = new Date(`${date}T00:00:00Z`).toLocaleDateString('fr-FR', {
+  const dateLongue = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -208,64 +212,64 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
       {/* ───── Barre : jour, nouveau rendez-vous, portée, vue ───── */}
       <div className="pl-bar">
         <div className="pl-date">
-          <button type="button" className="btn-i" onClick={() => shiftDate(-1)} aria-label="Jour précédent">
+          <button type="button" className="btn-i" onClick={() => shiftDate(-1)} aria-label={tr('Jour précédent')}>
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
           <span className="d" aria-live="polite">
             {libelleDate}
           </span>
-          <button type="button" className="btn-i" onClick={() => shiftDate(1)} aria-label="Jour suivant">
+          <button type="button" className="btn-i" onClick={() => shiftDate(1)} aria-label={tr('Jour suivant')}>
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
           <button type="button" className="ad-btn line sm" onClick={() => setDate(maintenantSalon().dateISO)} disabled={estAujourdhui}>
-            Aujourd&apos;hui
+            {tr("Aujourd'hui")}
           </button>
         </div>
 
         <div className="ad-actions">
           {role === 'ADMIN' && (
-            <div className="ad-seg" role="group" aria-label="Portée du planning">
+            <div className="ad-seg" role="group" aria-label={tr('Portée du planning')}>
               <button type="button" className={cn(scope === 'equipe' && 'on')} aria-pressed={scope === 'equipe'} onClick={() => setScope('equipe')}>
-                Toute l&apos;équipe
+                {tr("Toute l'équipe")}
               </button>
               <button type="button" className={cn(scope === 'moi' && 'on')} aria-pressed={scope === 'moi'} onClick={() => setScope('moi')}>
-                Mon planning
+                {tr('Mon planning')}
               </button>
             </div>
           )}
-          <div className="ad-seg" role="group" aria-label="Affichage">
+          <div className="ad-seg" role="group" aria-label={tr('Affichage')}>
             <button type="button" className={cn(vue === 'chrono' && 'on')} aria-pressed={vue === 'chrono'} onClick={() => setVue('chrono')}>
-              Chronologie
+              {tr('Chronologie')}
             </button>
             <button type="button" className={cn(vue === 'liste' && 'on')} aria-pressed={vue === 'liste'} onClick={() => setVue('liste')}>
-              Liste
+              {tr('Liste')}
             </button>
           </div>
           <button type="button" className="ad-btn gold" onClick={() => ouvrirCreation(columns[0]?.id ?? currentUserId)}>
-            <Plus aria-hidden="true" /> Nouveau rendez-vous
+            <Plus aria-hidden="true" /> {tr('Nouveau rendez-vous')}
           </button>
         </div>
       </div>
 
       {/* ───── Synthèse du jour ───── */}
       {!loading && (
-        <div className="pl-sum" aria-label="Synthèse du jour">
+        <div className="pl-sum" aria-label={tr('Synthèse du jour')}>
           <span>
-            <b>{actifs.length}</b> rendez-vous
+            <b>{actifs.length}</b> {tr('rendez-vous')}
           </span>
           {aConfirmer > 0 && (
             <span className="alert">
-              <b>{aConfirmer}</b> à confirmer
+              <b>{aConfirmer}</b> {tr('à confirmer')}
             </span>
           )}
           {demandes > 0 && (
             <span className="alert">
-              <b>{demandes}</b> {demandes > 1 ? 'demandes' : 'demande'} de modification
+              <b>{demandes}</b> {demandes > 1 ? 'demandes' : 'demande'} {tr('de modification')}
             </span>
           )}
           {voitLesMontants && (
             <span className="gold">
-              <b>{formatPrix(chiffre)}</b> prévus
+              <b>{formatPrix(chiffre)}</b> {tr('prévus')}
             </span>
           )}
         </div>
@@ -273,7 +277,7 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
 
       {loading ? (
         <div className="pl-load">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Chargement du planning…
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {tr('Chargement du planning…')}
         </div>
       ) : (
         <div className="pl-wrap">
@@ -293,10 +297,10 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                           <div className="nm" title={`${c.prenom} ${c.nom}`}>
                             {c.prenom} {c.nom.charAt(0)}.
                           </div>
-                          <div className="ct">{parColonne(c.id).filter((r) => r.statut !== 'ANNULE').length} rdv</div>
+                          <div className="ct">{parColonne(c.id).filter((r) => r.statut !== 'ANNULE').length} {tr('rdv')}</div>
                         </div>
                       </div>
-                      <button type="button" className="add" onClick={() => ouvrirCreation(c.id)} aria-label={`Nouveau rendez-vous pour ${c.prenom}`}>
+                      <button type="button" className="add" onClick={() => ouvrirCreation(c.id)} aria-label={tr('Nouveau rendez-vous pour {prenom}', { prenom: c.prenom })}>
                         <Plus className="size-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -335,10 +339,10 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                             </span>
                             <strong>{rdv.clientNom}</strong>
                             <span className="s">{prestationsDuRendezVous(rdv).nom}</span>
-                            {rdv.demandesModification.length > 0 && <i className="dm" title="Demande de modification du client" />}
+                            {rdv.demandesModification.length > 0 && <i className="dm" title={tr('Demande de modification du client')} />}
                             <span className="sr-only">
-                              {STATUT_LABEL[rdv.statut]}
-                              {rdv.demandesModification.length > 0 ? ', demande de modification du client' : ''}
+                              {tr(STATUT_LABEL[rdv.statut])}
+                              {rdv.demandesModification.length > 0 ? tr(', demande de modification du client') : ''}
                             </span>
                           </button>
                         )
@@ -356,9 +360,9 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                     <section className="pl-col" key={c.id} aria-label={`${c.prenom} ${c.nom}`}>
                       <h3>
                         {c.prenom} {c.nom}
-                        <small>{liste.filter((r) => r.statut !== 'ANNULE').length} rdv</small>
+                        <small>{liste.filter((r) => r.statut !== 'ANNULE').length} {tr('rdv')}</small>
                       </h3>
-                      {liste.length === 0 && <p className="ad-empty" style={{ border: 0 }}>Aucun rendez-vous</p>}
+                      {liste.length === 0 && <p className="ad-empty" style={{ border: 0 }}>{tr('Aucun rendez-vous')}</p>}
                       {liste.map((rdv) => (
                         <button
                           key={rdv.id}
@@ -374,7 +378,7 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                             <strong>{rdv.clientNom}</strong>
                             <small>{prestationsDuRendezVous(rdv).nom}</small>
                           </span>
-                          <span className={STATUT_TAG[rdv.statut]}>{STATUT_LABEL[rdv.statut]}</span>
+                          <span className={STATUT_TAG[rdv.statut]}>{tr(STATUT_LABEL[rdv.statut])}</span>
                         </button>
                       ))}
                     </section>
@@ -385,12 +389,12 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
           </div>
 
           {/* ───── Détail du rendez-vous ───── */}
-          <aside className="pl-panel" ref={panelRef} aria-label="Détail du rendez-vous">
+          <aside className="pl-panel" ref={panelRef} aria-label={tr('Détail du rendez-vous')}>
             {selected ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span className="lbl">Détail du rendez-vous</span>
-                  <span className={STATUT_TAG[selected.statut]}>{STATUT_LABEL[selected.statut]}</span>
+                  <span className="lbl">{tr('Détail du rendez-vous')}</span>
+                  <span className={STATUT_TAG[selected.statut]}>{tr(STATUT_LABEL[selected.statut])}</span>
                 </div>
                 <div className="tm">
                   {selected.heureDebut} — {selected.heureFin}
@@ -399,27 +403,27 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
 
                 <div className="kv">
                   <div>
-                    <small>{selected.lignes.length > 1 ? 'Prestations' : 'Prestation'}</small>
+                    <small>{selected.lignes.length > 1 ? tr('Prestations') : tr('Prestation')}</small>
                     {(selected.lignes.length > 0 ? selected.lignes : [selected.service]).map((l) => (
                       <div key={l.nom}>
-                        {l.nom} · {l.duree} min{voitLesMontants && ` · ${formatPrix(Number(l.prix))}`}
+                        {l.nom} · {l.duree} {tr('min')}{voitLesMontants && ` · ${formatPrix(Number(l.prix))}`}
                       </div>
                     ))}
                     {selected.lignes.length > 1 && (
                       <strong>
-                        Total : {prestationsDuRendezVous(selected).duree} min{voitLesMontants && ` · ${formatPrix(prestationsDuRendezVous(selected).prix)}`}
+                        {tr('Total :')}{' '}{prestationsDuRendezVous(selected).duree} {tr('min')}{voitLesMontants && ` · ${formatPrix(prestationsDuRendezVous(selected).prix)}`}
                       </strong>
                     )}
                   </div>
                   <div>
-                    <small>Coiffeur</small>
+                    <small>{tr('Coiffeur')}</small>
                     {(() => {
                       const c = coiffeurs.find((x) => x.id === selected.coiffeurId)
                       return c ? `${c.prenom} ${c.nom}` : '—'
                     })()}
                   </div>
                   <div>
-                    <small>Téléphone</small>
+                    <small>{tr('Téléphone')}</small>
                     <a href={`tel:${selected.clientTelephone}`}>
                       <Phone className="mr-1.5 inline size-3.5" aria-hidden="true" />
                       {selected.clientTelephone}
@@ -427,7 +431,7 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                   </div>
                   {selected.notes && (
                     <div>
-                      <small>Note du client</small>
+                      <small>{tr('Note du client')}</small>
                       <span style={{ whiteSpace: 'pre-line', fontStyle: 'italic' }}>« {selected.notes} »</span>
                     </div>
                   )}
@@ -435,7 +439,7 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
 
                 {selected.demandesModification.map((d) => (
                   <div className="req" key={d.id} role="note">
-                    <b>Demande du client</b>« {d.message} »
+                    <b>{tr('Demande du client')}</b>« {d.message} »
                   </div>
                 ))}
 
@@ -444,32 +448,32 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
                     {confirmerAnnulation ? (
                       <>
                         <span className="hint" style={{ width: '100%' }}>
-                          Annuler ce rendez-vous ? Le créneau redevient disponible.
+                          {tr('Annuler ce rendez-vous ? Le créneau redevient disponible.')}
                         </span>
                         <button type="button" className="ad-btn danger sm" disabled={actingId === selected.id} onClick={() => changeStatut(selected.id, 'ANNULE')}>
-                          {actingId === selected.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />} Oui, annuler
+                          {actingId === selected.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <X aria-hidden="true" />} {tr('Oui, annuler')}
                         </button>
                         <button type="button" className="ad-btn line sm" onClick={() => setConfirmerAnnulation(false)}>
-                          Non
+                          {tr('Non')}
                         </button>
                       </>
                     ) : (
                       <>
                         {selected.statut === 'EN_ATTENTE' && (
                           <button type="button" className="ad-btn gold sm" disabled={actingId === selected.id} onClick={() => changeStatut(selected.id, 'CONFIRME')}>
-                            <Check aria-hidden="true" /> Confirmer
+                            <Check aria-hidden="true" /> {tr('Confirmer')}
                           </button>
                         )}
                         {selected.statut === 'CONFIRME' && (
                           <button type="button" className="ad-btn gold sm" disabled={actingId === selected.id} onClick={() => changeStatut(selected.id, 'TERMINE')}>
-                            <Check aria-hidden="true" /> Terminé
+                            <Check aria-hidden="true" /> {tr('Terminé')}
                           </button>
                         )}
                         <button type="button" className="ad-btn line sm" disabled={actingId === selected.id} onClick={() => ouvrirDeplacement(selected)}>
-                          <CalendarClock aria-hidden="true" /> Déplacer
+                          <CalendarClock aria-hidden="true" /> {tr('Déplacer')}
                         </button>
                         <button type="button" className="ad-btn danger sm" disabled={actingId === selected.id} onClick={() => setConfirmerAnnulation(true)}>
-                          <X aria-hidden="true" /> Annuler
+                          <X aria-hidden="true" /> {tr('Annuler')}
                         </button>
                       </>
                     )}
@@ -478,14 +482,13 @@ export function PlanningBoard({ role, currentUserId, coiffeurs }: { role: Role; 
               </>
             ) : (
               <>
-                <span className="lbl">Détail du rendez-vous</span>
+                <span className="lbl">{tr('Détail du rendez-vous')}</span>
                 <p className="hint" style={{ marginTop: 16 }}>
-                  Sélectionnez un rendez-vous sur la chronologie pour voir le client, ses demandes et agir : confirmer, terminer, déplacer ou
-                  annuler.
+                  {tr('Sélectionnez un rendez-vous sur la chronologie pour voir le client, ses demandes et agir : confirmer, terminer, déplacer ou annuler.')}
                 </p>
                 {aConfirmer > 0 && (
                   <p className="hint" style={{ marginTop: 14, color: 'var(--a-gold-soft)' }}>
-                    {aConfirmer} {aConfirmer > 1 ? 'rendez-vous attendent' : 'rendez-vous attend'} votre confirmation.
+                    {aConfirmer} {aConfirmer > 1 ? tr('rendez-vous attendent') : tr('rendez-vous attend')} {tr('votre confirmation.')}
                   </p>
                 )}
               </>

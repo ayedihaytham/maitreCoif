@@ -5,14 +5,19 @@ import { auth } from '@/lib/auth'
 import { AdminPageHead } from '@/components/admin/page-head'
 import { prisma } from '@/lib/prisma'
 import { GalerieManager } from '@/components/admin/galerie-manager'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Galerie du salon',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Galerie du salon'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminGaleriePage() {
+  const tr = await getT()
   const session = await auth()
   if (session?.user.role !== 'ADMIN') redirect('/planning')
 
@@ -27,10 +32,10 @@ export default async function AdminGaleriePage() {
         section="Galerie"
         titre={
           <>
-            La <em>galerie.</em>
+            {tr('La')}{' '}<em>{tr('galerie.')}</em>
           </>
         }
-        description="Ces photos sont visibles par les visiteurs sur la page d'accueil du site (section « Le salon »)."
+        description={tr("Ces photos sont visibles par les visiteurs sur la page d'accueil du site (section « Le salon »).")}
       />
       <div className="ad-body">
         <GalerieManager initial={photos} />

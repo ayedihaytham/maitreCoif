@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Loader2, PencilLine, Search, X } from 'lucide-react'
 
+import { useLangue, useT } from '@/components/i18n/langue'
 import { MESSAGE_ANTI_ROBOT, useAntiRobot } from '@/components/reservation/turnstile'
+import { localeIntl, n_, type Langue } from '@/lib/i18n'
 import { suivre } from '@/lib/analytics'
 import { etatRendezVous } from '@/lib/compte-a-rebours'
 import { cn, formatPrix } from '@/lib/utils'
@@ -25,10 +27,10 @@ interface RendezVousSuivi {
 }
 
 const STATUT_LABEL: Record<RendezVousSuivi['statut'], string> = {
-  EN_ATTENTE: 'En attente de confirmation',
-  CONFIRME: 'Confirmé',
-  TERMINE: 'Terminé',
-  ANNULE: 'Annulé',
+  EN_ATTENTE: n_('En attente de confirmation'),
+  CONFIRME: n_('Confirmé'),
+  TERMINE: n_('Terminé'),
+  ANNULE: n_('Annulé'),
 }
 
 const STATUT_CLASSE: Record<RendezVousSuivi['statut'], string> = {
@@ -38,10 +40,10 @@ const STATUT_CLASSE: Record<RendezVousSuivi['statut'], string> = {
   ANNULE: 'ann',
 }
 
-function dateLongue(date: string) {
+function dateLongue(date: string, langue: Langue) {
   const iso = date.slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return date
-  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', {
+  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeIntl(langue), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -55,6 +57,7 @@ const deux = (n: number) => String(n).padStart(2, '0')
 /** Temps restant avant le rendez-vous, mis à jour chaque seconde. */
 function CompteARebours({ date, debut, fin }: { date: string; debut: string; fin: string }) {
   const [maintenant, setMaintenant] = useState<Date | null>(null)
+  const t = useT()
 
   useEffect(() => {
     setMaintenant(new Date())
@@ -68,23 +71,23 @@ function CompteARebours({ date, debut, fin }: { date: string; debut: string; fin
   if (e.etat !== 'avant') {
     return (
       <div className="cd cd-msg" role="status">
-        {e.etat === 'en_cours' ? 'Votre rendez-vous est en cours.' : 'Ce rendez-vous est passé.'}
+        {e.etat === 'en_cours' ? t('Votre rendez-vous est en cours.') : t('Ce rendez-vous est passé.')}
       </div>
     )
   }
 
   const { jours, heures, minutes, secondes } = e.reste
   const cases = [
-    { v: jours, l: jours > 1 ? 'jours' : 'jour' },
-    { v: heures, l: 'heures' },
-    { v: minutes, l: 'min' },
-    { v: secondes, l: 'sec' },
+    { v: jours, l: jours > 1 ? t('jours') : t('jour') },
+    { v: heures, l: t('heures') },
+    { v: minutes, l: t('min') },
+    { v: secondes, l: t('sec') },
   ]
-  const texte = `${jours > 0 ? `${jours} j ` : ''}${heures} h ${minutes} min`
+  const texte = `${jours > 0 ? `${jours} ${t('j')} ` : ''}${heures} ${t('h')} ${minutes} ${t('min')}`
   return (
-    <div className="cd" role="timer" aria-label={`Temps restant avant votre rendez-vous : ${texte}`}>
+    <div className="cd" role="timer" aria-label={t('Temps restant avant votre rendez-vous : {temps}', { temps: texte })}>
       <div className="lbl dim" style={{ fontSize: 10.5 }}>
-        Temps restant
+        {t('Temps restant')}
       </div>
       <div className="cd-cells" aria-hidden="true">
         {cases.map((c) => (
@@ -100,6 +103,8 @@ function CompteARebours({ date, debut, fin }: { date: string; debut: string; fin
 
 export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
   const [codeSuivi, setCodeSuivi] = useState(initialCode)
+  const t = useT()
+  const langue = useLangue()
   // Un jeton anti-robot par action sensible (annuler, demander une modification).
   const robotAnnulation = useAntiRobot()
   const robotModification = useAntiRobot()
@@ -121,13 +126,13 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
       const res = await fetch(`/api/rendez-vous/suivi?${params}`)
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? 'Une erreur est survenue.')
+        setError(data.error ?? n_('Une erreur est survenue.'))
         return
       }
-      if (data.length === 0) setError('Aucune réservation trouvée avec ces informations.')
+      if (data.length === 0) setError(n_('Aucune réservation trouvée avec ces informations.'))
       setResults(data)
     } catch {
-      setError('Impossible de contacter le serveur.')
+      setError(n_('Impossible de contacter le serveur.'))
     } finally {
       setLoading(false)
     }
@@ -164,14 +169,14 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
       robotAnnulation.renouveler()
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Impossible d'annuler ce rendez-vous.")
+        setError(data.error ?? n_("Impossible d'annuler ce rendez-vous."))
         return
       }
       setResults((prev) => prev?.map((r) => (r.id === rdv.id ? { ...r, statut: 'ANNULE' } : r)) ?? null)
       suivre('suivi_annulation')
       setConfirmCancelId(null)
     } catch {
-      setError('Impossible de contacter le serveur.')
+      setError(n_('Impossible de contacter le serveur.'))
     } finally {
       setCancellingId(null)
     }
@@ -179,7 +184,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
 
   async function handleModificationRequest(rdv: RendezVousSuivi) {
     if (modifyMessage.trim().length < 5) {
-      setError('Merci de préciser votre demande (5 caractères minimum).')
+      setError(n_('Merci de préciser votre demande (5 caractères minimum).'))
       return
     }
     if (robotModification.manquant) {
@@ -197,7 +202,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
       robotModification.renouveler()
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Impossible d'envoyer cette demande.")
+        setError(data.error ?? n_("Impossible d'envoyer cette demande."))
         return
       }
       setResults((prev) => prev?.map((r) => (r.id === rdv.id ? { ...r, demandeEnCours: modifyMessage.trim() } : r)) ?? null)
@@ -205,7 +210,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
       setModifyMessage('')
       suivre('suivi_modification_demandee')
     } catch {
-      setError('Impossible de contacter le serveur.')
+      setError(n_('Impossible de contacter le serveur.'))
     } finally {
       setSubmittingModifyId(null)
     }
@@ -216,7 +221,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
       <form onSubmit={handleSearch} className={cn('suivi-form scanner', loading && 'busy')} noValidate>
         <i className="scan-line" aria-hidden="true" />
         <label className="fld">
-          <span>Code de suivi</span>
+          <span>{t('Code de suivi')}</span>
           <div className="suivi-row">
             <input
               className="inp"
@@ -228,13 +233,13 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
             />
             <button type="submit" className="btn btn-gold" disabled={loading || !codeSuivi.trim()}>
               {loading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Search className="size-4" aria-hidden="true" />}
-              Rechercher
+              {t('Rechercher')}
             </button>
           </div>
         </label>
         {error && (
           <p className="err" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
       </form>
@@ -246,11 +251,11 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
             return (
               <article key={rdv.id} className="res">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                  <span className="lbl">Code {rdv.codeSuivi}</span>
-                  <span className={cn('badge', STATUT_CLASSE[rdv.statut])}>{STATUT_LABEL[rdv.statut]}</span>
+                  <span className="lbl">{t('Code {code}', { code: rdv.codeSuivi })}</span>
+                  <span className={cn('badge', STATUT_CLASSE[rdv.statut])}>{t(STATUT_LABEL[rdv.statut])}</span>
                 </div>
                 <h3>
-                  {rdv.prestations && rdv.prestations.length > 1 ? 'Votre rendez-vous' : rdv.service} avec {rdv.coiffeur}
+                  {rdv.prestations && rdv.prestations.length > 1 ? t('Votre rendez-vous') : rdv.service} {t('avec {nom}', { nom: rdv.coiffeur })}
                 </h3>
                 {rdv.prestations && rdv.prestations.length > 1 && (
                   <ul className="prestas">
@@ -260,18 +265,18 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                   </ul>
                 )}
                 <div style={{ marginTop: 8, fontSize: 13.5, color: 'var(--mc-muted)' }}>
-                  {rdv.duree} min · {formatPrix(rdv.prix)}
+                  {t('{n} min', { n: rdv.duree })} · {formatPrix(rdv.prix)}
                 </div>
                 <div className="kv">
                   <div>
                     <div className="lbl dim" style={{ fontSize: 10.5 }}>
-                      Date
+                      {t('Date')}
                     </div>
-                    <p>{dateLongue(rdv.date)}</p>
+                    <p>{dateLongue(rdv.date, langue)}</p>
                   </div>
                   <div>
                     <div className="lbl dim" style={{ fontSize: 10.5 }}>
-                      Heure
+                      {t('Heure')}
                     </div>
                     <p style={{ color: 'var(--mc-gold-ink)' }}>
                       {rdv.heureDebut} — {rdv.heureFin}
@@ -287,21 +292,21 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                       {confirmCancelId === rdv.id ? (
                         <>
                           {robotAnnulation.widget && <div style={{ flexBasis: '100%' }}>{robotAnnulation.widget}</div>}
-                          <span className="hint" style={{ margin: '0 12px 0 0', alignSelf: 'center' }}>
-                            Annuler définitivement ce rendez-vous ?
+                          <span className="hint" style={{ margin: 0, marginInlineEnd: 12, alignSelf: 'center' }}>
+                            {t('Annuler définitivement ce rendez-vous ?')}
                           </span>
                           <button type="button" className="btn btn-danger btn-sm" onClick={() => handleCancel(rdv)} disabled={cancellingId === rdv.id}>
                             {cancellingId === rdv.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <X className="size-3.5" aria-hidden="true" />}
-                            Oui, annuler
+                            {t('Oui, annuler')}
                           </button>
                           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmCancelId(null)}>
-                            Non, le garder
+                            {t('Non, le garder')}
                           </button>
                         </>
                       ) : (
                         <>
                           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmCancelId(rdv.id)}>
-                            <X className="size-3.5" aria-hidden="true" /> Annuler ce rendez-vous
+                            <X className="size-3.5" aria-hidden="true" /> {t('Annuler ce rendez-vous')}
                           </button>
                           {!rdv.demandeEnCours && (
                             <button
@@ -313,7 +318,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                                 setError(null)
                               }}
                             >
-                              <PencilLine className="size-3.5" aria-hidden="true" /> Demander une modification
+                              <PencilLine className="size-3.5" aria-hidden="true" /> {t('Demander une modification')}
                             </button>
                           )}
                         </>
@@ -324,8 +329,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                       <p className="okmsg" style={{ display: 'flex', gap: 10 }}>
                         <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                         <span>
-                          Votre demande de modification est transmise au salon, qui reviendra vers vous. En attendant, votre
-                          rendez-vous reste confirmé à l&apos;horaire initial : « {rdv.demandeEnCours} »
+                          {t("Votre demande de modification est transmise au salon, qui reviendra vers vous. En attendant, votre rendez-vous reste confirmé à l'horaire initial :")} « {rdv.demandeEnCours} »
                         </span>
                       </p>
                     )}
@@ -333,17 +337,17 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                     {modifyingId === rdv.id && (
                       <div style={{ marginTop: 24 }}>
                         <label className="fld">
-                          <span>Votre demande</span>
+                          <span>{t('Votre demande')}</span>
                           <textarea
                             className="inp"
-                            placeholder="Ex. Pourriez-vous décaler mon rendez-vous à 15h ?"
+                            placeholder={t('Ex. Pourriez-vous décaler mon rendez-vous à 15h ?')}
                             value={modifyMessage}
                             onChange={(e) => setModifyMessage(e.target.value)}
                             rows={3}
                           />
                         </label>
                         <p className="hint" style={{ margin: '-8px 0 16px' }}>
-                          Votre rendez-vous reste confirmé tant que le salon ne l&apos;a pas déplacé.
+                          {t("Votre rendez-vous reste confirmé tant que le salon ne l'a pas déplacé.")}
                         </p>
                         {robotModification.widget && <div style={{ marginBottom: 14 }}>{robotModification.widget}</div>}
                         <button
@@ -353,7 +357,7 @@ export function SuiviLookup({ initialCode = '' }: { initialCode?: string }) {
                           disabled={submittingModifyId === rdv.id}
                         >
                           {submittingModifyId === rdv.id && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-                          Envoyer la demande
+                          {t('Envoyer la demande')}
                         </button>
                       </div>
                     )}

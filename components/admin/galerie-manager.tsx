@@ -6,6 +6,7 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { resizeImageToDataUrl } from '@/lib/image-client'
+import { useT } from '@/components/i18n/langue'
 
 interface Photo {
   id: string
@@ -14,6 +15,7 @@ interface Photo {
 }
 
 export function GalerieManager({ initial }: { initial: Photo[] }) {
+  const tr = useT()
   const [photos, setPhotos] = useState(initial)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,20 +39,20 @@ export function GalerieManager({ initial }: { initial: Photo[] }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(typeof data.error === 'string' ? data.error : 'Une erreur est survenue.')
+        setError(typeof data.error === 'string' ? tr(data.error) : tr('Une erreur est survenue.'))
         return
       }
       setPhotos((prev) => [...prev, data])
       setLegende('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de traiter l'image.")
+      setError(err instanceof Error ? err.message : tr("Impossible de traiter l'image."))
     } finally {
       setUploading(false)
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Supprimer cette photo de la galerie du salon ?')) return
+    if (!confirm(tr('Supprimer cette photo de la galerie du salon ?'))) return
     setDeletingId(id)
     try {
       const res = await fetch(`/api/admin/galerie/${id}`, { method: 'DELETE' })
@@ -65,20 +67,20 @@ export function GalerieManager({ initial }: { initial: Photo[] }) {
       <div className="ad-card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16, padding: 22, marginBottom: 28 }}>
         <div className="min-w-[min(100%,240px)] flex-1">
           <label htmlFor="legende" className="lbl dim">
-            Légende (optionnel)
+            {tr('Légende (optionnel)')}
           </label>
           <Input
             id="legende"
             value={legende}
             onChange={(e) => setLegende(e.target.value)}
             className="mt-1.5"
-            placeholder="Ex. Notre espace d'attente"
+            placeholder={tr("Ex. Notre espace d'attente")}
           />
         </div>
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
         <button type="button" className="ad-btn gold" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
           {uploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
-          Ajouter une photo
+          {tr('Ajouter une photo')}
         </button>
       </div>
 
@@ -86,7 +88,7 @@ export function GalerieManager({ initial }: { initial: Photo[] }) {
 
       {photos.length === 0 ? (
         <p className="ad-empty">
-          Aucune photo pour le moment. Les photos ajoutées ici apparaissent sur la page d&apos;accueil du site.
+          {tr("Aucune photo pour le moment. Les photos ajoutées ici apparaissent sur la page d'accueil du site.")}
         </p>
       ) : (
         <div className="ad-gal">
@@ -94,7 +96,7 @@ export function GalerieManager({ initial }: { initial: Photo[] }) {
             <div key={p.id} className="ad-photo">
               <img src={p.url} alt={p.legende ?? ''} />
               {p.legende && <p className="cap">{p.legende}</p>}
-              <button type="button" className="del" onClick={() => handleDelete(p.id)} disabled={deletingId === p.id} aria-label="Supprimer cette photo">
+              <button type="button" className="del" onClick={() => handleDelete(p.id)} disabled={deletingId === p.id} aria-label={tr('Supprimer cette photo')}>
                 {deletingId === p.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="size-3.5" aria-hidden="true" />}
               </button>
             </div>

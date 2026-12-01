@@ -4,9 +4,13 @@ import { redirect } from 'next/navigation'
 import { AnalytiqueNonConfigure, AnalytiqueView } from '@/components/admin/analytique-view'
 import { getAnalytique, lirePeriode } from '@/lib/analytique'
 import { auth } from '@/lib/auth'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Analytique',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Analytique'),
+  }
 }
 
 export const dynamic = 'force-dynamic'

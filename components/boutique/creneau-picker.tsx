@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
+import { useLangue, useT } from '@/components/i18n/langue'
+import { localeIntl, type Langue } from '@/lib/i18n'
 import type { CreneauGrille, EtatJour } from '@/lib/slots'
 import { cn } from '@/lib/utils'
 
@@ -20,14 +22,20 @@ interface Coiffeur {
 }
 
 const JOURS_PROPOSES = 14
-const JOURS_COURTS = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM']
-const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const JOURS_COURTS: Record<Langue, string[]> = {
+  fr: ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'],
+  ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+}
+const MOIS_COURTS: Record<Langue, string[]> = {
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  ar: ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+}
 
 /** Jour courant dans le fuseau du salon (le serveur recontrôle de toute façon le créneau). */
 const aujourdhui = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date())
 
-function dateLongue(iso: string) {
-  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+function dateLongue(iso: string, langue: Langue) {
+  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeIntl(langue), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
@@ -37,6 +45,8 @@ function dateLongue(iso: string) {
  */
 export function CreneauPicker({ serviceIds, onChange }: { serviceIds: string[]; onChange: (c: CreneauChoisi | null) => void }) {
   const services = serviceIds.join(',')
+  const t = useT()
+  const langue = useLangue()
   const [coiffeurs, setCoiffeurs] = useState<Coiffeur[] | null>(null)
   const [coiffeurId, setCoiffeurId] = useState('')
   const [etats, setEtats] = useState<Record<string, EtatJour>>({})
@@ -52,9 +62,9 @@ export function CreneauPicker({ serviceIds, onChange }: { serviceIds: string[]; 
       Array.from({ length: JOURS_PROPOSES }, (_, i) => {
         const d = new Date(`${today}T00:00:00Z`)
         d.setUTCDate(d.getUTCDate() + i)
-        return { iso: d.toISOString().slice(0, 10), dow: JOURS_COURTS[d.getUTCDay()], num: d.getUTCDate(), mois: MOIS_COURTS[d.getUTCMonth()] }
+        return { iso: d.toISOString().slice(0, 10), dow: JOURS_COURTS[langue][d.getUTCDay()], num: d.getUTCDate(), mois: MOIS_COURTS[langue][d.getUTCMonth()] }
       }),
-    [today],
+    [today, langue],
   )
 
   useEffect(() => {
@@ -116,17 +126,17 @@ export function CreneauPicker({ serviceIds, onChange }: { serviceIds: string[]; 
     <div>
       {coiffeurs === null ? (
         <p className="loading" role="status">
-          <Loader2 className="size-4" aria-hidden="true" /> Chargement…
+          <Loader2 className="size-4" aria-hidden="true" /> {t('Chargement…')}
         </p>
       ) : (
-        <div className="coif" role="radiogroup" aria-label="Coiffeur">
+        <div className="coif" role="radiogroup" aria-label={t('Coiffeur')}>
           {coiffeurs.map((c) => (
             <button key={c.id} type="button" role="radio" aria-checked={coiffeurId === c.id} className={cn('choice', coiffeurId === c.id && 'sel')} onClick={() => setCoiffeurId(c.id)}>
               <span className="ct">
                 <span className="nm" style={{ fontSize: 22 }}>
                   {c.prenom} {c.nom}
                 </span>
-                <span className="sb">{c.role === 'ADMIN' ? 'Gérant · Fondateur' : 'Coiffeur'}</span>
+                <span className="sb">{c.role === 'ADMIN' ? t('Gérant · Fondateur') : t('Coiffeur')}</span>
               </span>
             </button>
           ))}
@@ -135,7 +145,7 @@ export function CreneauPicker({ serviceIds, onChange }: { serviceIds: string[]; 
 
       {coiffeurId && (
         <>
-          <div className="days" role="group" aria-label="Jours disponibles">
+          <div className="days" role="group" aria-label={t('Jours disponibles')}>
             {jours.map((j) => {
               const etat = etats[j.iso]
               const inconnu = chargementJours || etat === undefined
@@ -143,27 +153,27 @@ export function CreneauPicker({ serviceIds, onChange }: { serviceIds: string[]; 
                 <button key={j.iso} type="button" className={cn('day', date === j.iso && 'sel')} aria-pressed={date === j.iso} disabled={inconnu || etat !== 'libre'} onClick={() => setDate(j.iso)}>
                   <span className="dw">{j.dow}</span>
                   <span className="dn">{j.num}</span>
-                  <span className="dm">{inconnu || etat === 'libre' ? j.mois : etat === 'complet' ? 'Complet' : 'Fermé'}</span>
+                  <span className="dm">{inconnu || etat === 'libre' ? j.mois : etat === 'complet' ? t('Complet') : t('Fermé')}</span>
                 </button>
               )
             })}
           </div>
 
-          {!chargementJours && Object.keys(etats).length > 0 && !date && <p className="empty" style={{ marginTop: 22 }}>Plus aucun créneau libre dans les {JOURS_PROPOSES} prochains jours avec ce coiffeur : essayez-en un autre ou contactez le salon.</p>}
+          {!chargementJours && Object.keys(etats).length > 0 && !date && <p className="empty" style={{ marginTop: 22 }}>{t('Plus aucun créneau libre dans les {n} prochains jours avec ce coiffeur : essayez-en un autre ou contactez le salon.', { n: JOURS_PROPOSES })}</p>}
 
           {date && (
             <div>
               <h3 className="sec-t" style={{ margin: '30px 0 14px' }}>
-                <b>Choisissez l’heure</b> · {dateLongue(date)}
+                <b>{t('Choisissez l’heure')}</b> · {dateLongue(date, langue)}
               </h3>
               {chargementGrille ? (
                 <p className="loading" role="status">
-                  <Loader2 className="size-4" aria-hidden="true" /> Chargement des créneaux…
+                  <Loader2 className="size-4" aria-hidden="true" /> {t('Chargement des créneaux…')}
                 </p>
               ) : grille.length === 0 ? (
-                <p className="empty">Aucun créneau disponible ce jour-là.</p>
+                <p className="empty">{t('Aucun créneau disponible ce jour-là.')}</p>
               ) : (
-                <div className="slots" role="group" aria-label="Créneaux">
+                <div className="slots" role="group" aria-label={t('Créneaux')}>
                   {grille.map((c) => (
                     <button key={c.heure} type="button" className={cn('slot', heure === c.heure && 'sel')} aria-pressed={heure === c.heure} disabled={!c.libre} onClick={() => setHeure(c.heure)}>
                       {c.heure}

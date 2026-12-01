@@ -6,14 +6,19 @@ import { AdminPageHead } from '@/components/admin/page-head'
 import { prisma } from '@/lib/prisma'
 import { maintenantSalon } from '@/lib/slots'
 import { FermeturesManager } from '@/components/admin/fermetures-manager'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Fermetures',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Fermetures'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminFermeturesPage() {
+  const tr = await getT()
   const session = await auth()
   if (session?.user.role !== 'ADMIN') redirect('/planning')
 
@@ -37,10 +42,10 @@ export default async function AdminFermeturesPage() {
         section="Fermetures"
         titre={
           <>
-            Les <em>fermetures.</em>
+            {tr('Les')}{' '}<em>{tr('fermetures.')}</em>
           </>
         }
-        description="Jours fériés, fermetures du salon et congés d'un coiffeur : aucun créneau n'est proposé en ligne sur ces dates."
+        description={tr("Jours fériés, fermetures du salon et congés d'un coiffeur : aucun créneau n'est proposé en ligne sur ces dates.")}
       />
       <div className="ad-body">
         <FermeturesManager

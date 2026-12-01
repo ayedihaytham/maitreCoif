@@ -20,6 +20,8 @@ import { resizeImageToDataUrl } from '@/lib/image-client'
 import { attribuerPortraits } from '@/lib/portraits'
 import { PortraitRond } from '@/components/site/portrait'
 import type { Role } from '@prisma/client'
+import { useT } from '@/components/i18n/langue'
+import { n_ } from '@/lib/i18n'
 
 interface Coiffeur {
   id: string
@@ -43,13 +45,13 @@ interface Disponibilite {
 }
 
 const JOURS = [
-  { value: 1, label: 'Lundi' },
-  { value: 2, label: 'Mardi' },
-  { value: 3, label: 'Mercredi' },
-  { value: 4, label: 'Jeudi' },
-  { value: 5, label: 'Vendredi' },
-  { value: 6, label: 'Samedi' },
-  { value: 0, label: 'Dimanche' },
+  { value: 1, label: n_('Lundi') },
+  { value: 2, label: n_('Mardi') },
+  { value: 3, label: n_('Mercredi') },
+  { value: 4, label: n_('Jeudi') },
+  { value: 5, label: n_('Vendredi') },
+  { value: 6, label: n_('Samedi') },
+  { value: 0, label: n_('Dimanche') },
 ]
 
 const emptyForm = {
@@ -67,19 +69,20 @@ const emptyForm = {
 
 const MESSAGES_INVITATION: Record<string, string> = {
   envoyee:
-    "Invitation envoyée par email. Le compte Clerk est créé quand la personne ouvre le lien et choisit son mot de passe ; d'ici là, elle apparaît dans Clerk (Users, Invitations).",
-  deja_inscrit: "Cette adresse a déjà un compte Clerk : elle peut se connecter à l'espace salon (« Mot de passe oublié » si besoin).",
-  non_configure: "Aucune invitation envoyée : la configuration de Clerk ou du sous-domaine salon est incomplète.",
-  echec: "Clerk a refusé l'invitation. Corrigez la cause, puis utilisez le bouton « Inviter » de ce membre.",
+    n_("Invitation envoyée par email. Le compte Clerk est créé quand la personne ouvre le lien et choisit son mot de passe ; d'ici là, elle apparaît dans Clerk (Users, Invitations)."),
+  deja_inscrit: n_("Cette adresse a déjà un compte Clerk : elle peut se connecter à l'espace salon (« Mot de passe oublié » si besoin)."),
+  non_configure: n_('Aucune invitation envoyée : la configuration de Clerk ou du sous-domaine salon est incomplète.'),
+  echec: n_("Clerk a refusé l'invitation. Corrigez la cause, puis utilisez le bouton « Inviter » de ce membre."),
 }
 
-function messageInvitation(statut: unknown, detail: unknown) {
+function messageInvitation(statut: unknown, detail: unknown, tr: (s: string, v?: Record<string, string>) => string) {
   const base = MESSAGES_INVITATION[statut as string]
   if (!base) return null
-  return typeof detail === 'string' && detail ? `${base} Détail : ${detail}` : base
+  return typeof detail === 'string' && detail ? tr('{message} Détail : {detail}', { message: tr(base), detail }) : tr(base)
 }
 
 export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
+  const tr = useT()
   const [equipe, setEquipe] = useState(initial)
   const portraits = attribuerPortraits(equipe)
   const [open, setOpen] = useState(false)
@@ -145,7 +148,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
       const dataUrl = await resizeImageToDataUrl(file, 500, 0.85)
       setForm((f) => ({ ...f, photo: dataUrl }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de traiter l'image.")
+      setError(err instanceof Error ? err.message : tr("Impossible de traiter l'image."))
     } finally {
       setPhotoUploading(false)
     }
@@ -179,7 +182,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(typeof data.error === 'string' ? data.error : 'Une erreur est survenue.')
+        setError(typeof data.error === 'string' ? tr(data.error) : tr('Une erreur est survenue.'))
         return
       }
 
@@ -194,7 +197,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
         }),
       })
 
-      if (!editing || data.invitation) setNotice(messageInvitation(data.invitation, data.invitationDetail))
+      if (!editing || data.invitation) setNotice(messageInvitation(data.invitation, data.invitationDetail, tr))
 
       const refreshed = await fetch('/api/admin/equipe').then((r) => r.json())
       setEquipe(refreshed)
@@ -210,9 +213,9 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
     try {
       const res = await fetch(`/api/admin/equipe/${c.id}/invitation`, { method: 'POST' })
       const data = await res.json()
-      setNotice(res.ok ? messageInvitation(data.invitation, data.invitationDetail) : (data.error ?? 'Une erreur est survenue.'))
+      setNotice(res.ok ? messageInvitation(data.invitation, data.invitationDetail, tr) : (tr(data.error) ?? tr('Une erreur est survenue.')))
     } catch {
-      setNotice('Impossible de contacter le serveur.')
+      setNotice(tr('Impossible de contacter le serveur.'))
     } finally {
       setInvitingId(null)
     }
@@ -220,7 +223,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
 
   async function changerActif(c: Coiffeur, actif: boolean) {
     setNotice(null)
-    if (!actif && !confirm(`Désactiver ${c.prenom} ${c.nom} ? Il n'apparaîtra plus à la réservation et perdra l'accès au back-office. L'historique de ses rendez-vous est conservé et vous pourrez le réactiver.`)) return
+    if (!actif && !confirm(tr("Désactiver {prenom} {nom} ? Il n'apparaîtra plus à la réservation et perdra l'accès au back-office. L'historique de ses rendez-vous est conservé et vous pourrez le réactiver.", { prenom: c.prenom, nom: c.nom }))) return
     const res = await fetch(`/api/admin/equipe/${c.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -228,17 +231,17 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      setNotice(typeof data.error === 'string' ? data.error : 'Impossible de modifier ce membre.')
+      setNotice(typeof data.error === 'string' ? tr(data.error) : tr('Impossible de modifier ce membre.'))
       return
     }
     setEquipe((prev) => prev.map((e) => (e.id === c.id ? { ...e, actif } : e)))
-    setNotice(actif ? `${c.prenom} ${c.nom} est de nouveau actif.` : `${c.prenom} ${c.nom} est désactivé.`)
+    setNotice(actif ? tr('{prenom} {nom} est de nouveau actif.', { prenom: c.prenom, nom: c.nom }) : tr('{prenom} {nom} est désactivé.', { prenom: c.prenom, nom: c.nom }))
   }
 
   async function supprimer(c: Coiffeur) {
     setNotice(null)
     const nom = `${c.prenom} ${c.nom}`
-    if (!confirm(`Supprimer définitivement ${nom} ? Ses horaires seront effacés. Cette action est irréversible.`)) return
+    if (!confirm(tr('Supprimer définitivement {nom} ? Ses horaires seront effacés. Cette action est irréversible.', { nom }))) return
 
     let res = await fetch(`/api/admin/equipe/${c.id}`, { method: 'DELETE' })
     let data = await res.json().catch(() => ({}))
@@ -247,14 +250,14 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
     if (res.status === 409 && data.rendezVous) {
       const { total, aVenir, passes } = data.rendezVous as { total: number; aVenir: number; passes: number }
       const detail = [
-        passes > 0 ? `${passes} rendez-vous terminé${passes > 1 ? 's' : ''} ou annulé${passes > 1 ? 's' : ''} (leur historique et le chiffre d'affaires associé seront effacés)` : '',
-        aVenir > 0 ? `${aVenir} rendez-vous à venir (les clients qui ont laissé un email seront prévenus de l'annulation)` : '',
+        passes > 0 ? tr("{passes} rendez-vous terminé(s) ou annulé(s) (leur historique et le chiffre d'affaires associé seront effacés)", { passes }) : '',
+        aVenir > 0 ? tr("{aVenir} rendez-vous à venir (les clients qui ont laissé un email seront prévenus de l'annulation)", { aVenir }) : '',
       ]
         .filter(Boolean)
         .join('\n- ')
       if (
         !confirm(
-          `${nom} a ${total} rendez-vous :\n- ${detail}\n\nLes supprimer avec lui, définitivement ?\n\nPour garder l'historique, annulez ici et choisissez plutôt « Désactiver ».`,
+          tr("{nom} a {total} rendez-vous :\n- {detail}\n\nLes supprimer avec lui, définitivement ?\n\nPour garder l'historique, annulez ici et choisissez plutôt « Désactiver ».", { nom, total, detail }),
         )
       )
         return
@@ -263,14 +266,16 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
     }
 
     if (!res.ok) {
-      setNotice(data.error ?? 'Suppression impossible.')
+      setNotice(tr(data.error) ?? tr('Suppression impossible.'))
       return
     }
     setEquipe((prev) => prev.filter((e) => e.id !== c.id))
     setNotice(
       data.rendezVousSupprimes
-        ? `${nom} a été supprimé avec ${data.rendezVousSupprimes} rendez-vous${data.clientsPrevenus ? ` ; ${data.clientsPrevenus} client${data.clientsPrevenus > 1 ? 's' : ''} prévenu${data.clientsPrevenus > 1 ? 's' : ''} par email` : ''}.`
-        : `${nom} a été supprimé.`,
+        ? data.clientsPrevenus
+          ? tr('{nom} a été supprimé avec {n} rendez-vous ; {clients} client(s) prévenu(s) par email.', { nom, n: data.rendezVousSupprimes, clients: data.clientsPrevenus })
+          : tr('{nom} a été supprimé avec {n} rendez-vous.', { nom, n: data.rendezVousSupprimes })
+        : tr('{nom} a été supprimé.', { nom }),
     )
   }
 
@@ -278,7 +283,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 22 }}>
         <button type="button" className="ad-btn gold" onClick={openCreate}>
-          <Plus aria-hidden="true" /> Ajouter un coiffeur
+          <Plus aria-hidden="true" /> {tr('Ajouter un coiffeur')}
         </button>
       </div>
 
@@ -300,15 +305,15 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
                 <div className="sub" style={{ overflowWrap: 'anywhere' }}>
                   {c.email}
                   {c.telephone ? ` · ${c.telephone}` : ''}
-                  {c.pauseDebut && c.pauseFin ? ` · pause ${c.pauseDebut}–${c.pauseFin}` : ''}
+                  {c.pauseDebut && c.pauseFin ? tr(' · pause {pauseDebut}–{pauseFin}', { pauseDebut: c.pauseDebut, pauseFin: c.pauseFin }) : ''}
                 </div>
                 <div className="meta">
                   {c.role === 'ADMIN' && (
                     <span className="ad-tag">
-                      <Star className="size-3" aria-hidden="true" /> Gérant
+                      <Star className="size-3" aria-hidden="true" /> {tr('Gérant')}
                     </span>
                   )}
-                  {!c.actif && <span className="ad-tag mut">Désactivé</span>}
+                  {!c.actif && <span className="ad-tag mut">{tr('Désactivé')}</span>}
                   {c.specialites.map((sp) => (
                     <span className="ad-tag mut" key={sp}>
                       {sp}
@@ -319,24 +324,24 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="button" className="ad-btn line sm" onClick={() => openEdit(c)}>
-                <Pencil aria-hidden="true" /> Modifier
+                <Pencil aria-hidden="true" /> {tr('Modifier')}
               </button>
               {c.actif && (
                 <button type="button" className="ad-btn line sm" disabled={invitingId === c.id} onClick={() => handleInvite(c)}>
-                  {invitingId === c.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />} Inviter
+                  {invitingId === c.id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />} {tr('Inviter')}
                 </button>
               )}
               {c.actif ? (
                 <button type="button" className="ad-btn danger sm" onClick={() => changerActif(c, false)}>
-                  <UserX aria-hidden="true" /> Désactiver
+                  <UserX aria-hidden="true" /> {tr('Désactiver')}
                 </button>
               ) : (
                 <button type="button" className="ad-btn line sm" onClick={() => changerActif(c, true)}>
-                  <UserCheck aria-hidden="true" /> Activer
+                  <UserCheck aria-hidden="true" /> {tr('Activer')}
                 </button>
               )}
               <button type="button" className="ad-btn danger sm" onClick={() => supprimer(c)}>
-                <Trash2 aria-hidden="true" /> Supprimer
+                <Trash2 aria-hidden="true" /> {tr('Supprimer')}
               </button>
             </div>
           </article>
@@ -346,15 +351,15 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Modifier le coiffeur' : 'Ajouter un coiffeur'}</DialogTitle>
+            <DialogTitle>{editing ? tr('Modifier le coiffeur') : tr('Ajouter un coiffeur')}</DialogTitle>
             <DialogDescription>
-              {editing ? 'Mettez à jour les informations et les disponibilités.' : "Créez un compte pour un nouveau membre de l'équipe."}
+              {editing ? tr('Mettez à jour les informations et les disponibilités.') : tr("Créez un compte pour un nouveau membre de l'équipe.")}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label>Photo</Label>
+              <Label>{tr('Photo')}</Label>
               <div className="mt-1.5 flex items-center gap-4">
                 <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gold/30 bg-anthracite">
                   {photoUploading ? (
@@ -373,69 +378,69 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
                   onChange={handlePhotoChange}
                 />
                 <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={photoUploading}>
-                  <Camera className="size-3.5" /> {form.photo ? 'Changer' : 'Choisir une photo'}
+                  <Camera className="size-3.5" /> {form.photo ? tr('Changer') : tr('Choisir une photo')}
                 </Button>
                 {form.photo && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, photo: '' }))}>
-                    <X className="size-3.5" /> Retirer
+                    <X className="size-3.5" /> {tr('Retirer')}
                   </Button>
                 )}
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="prenom">Prénom</Label>
+                <Label htmlFor="prenom">{tr('Prénom')}</Label>
                 <Input id="prenom" required value={form.prenom} onChange={(e) => setForm((f) => ({ ...f, prenom: e.target.value }))} className="mt-1.5" />
               </div>
               <div>
-                <Label htmlFor="nom">Nom</Label>
+                <Label htmlFor="nom">{tr('Nom')}</Label>
                 <Input id="nom" required value={form.nom} onChange={(e) => setForm((f) => ({ ...f, nom: e.target.value }))} className="mt-1.5" />
               </div>
             </div>
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{tr('Email')}</Label>
               <Input id="email" type="email" required value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className="mt-1.5" />
             </div>
             <div>
-              <Label htmlFor="telephone">Téléphone</Label>
+              <Label htmlFor="telephone">{tr('Téléphone')}</Label>
               <Input id="telephone" value={form.telephone} onChange={(e) => setForm((f) => ({ ...f, telephone: e.target.value }))} className="mt-1.5" />
             </div>
             {/* Champs « Spécialités » et « Bio » masqués du formulaire (les valeurs existantes en base sont conservées et renvoyées telles quelles). */}
             <div>
-              <Label>Rôle</Label>
+              <Label>{tr('Rôle')}</Label>
               <Select value={form.role} onValueChange={(v) => setForm((f) => ({ ...f, role: v as Role }))}>
                 <SelectTrigger className="mt-1.5 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="COIFFEUR">Coiffeur</SelectItem>
-                  <SelectItem value="ADMIN">Administrateur (gérant)</SelectItem>
+                  <SelectItem value="COIFFEUR">{tr('Coiffeur')}</SelectItem>
+                  <SelectItem value="ADMIN">{tr('Administrateur (gérant)')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <p className="text-[11px] leading-5 text-muted-foreground">
               {editing
-                ? "Une fois la personne connectée, son accès est lié à son compte Clerk : vous pouvez corriger son email ici sans lui couper l'accès. Tant qu'elle ne s'est jamais connectée, changer son email lui envoie une nouvelle invitation."
-                : "Aucun mot de passe à définir : la personne reçoit une invitation par email pour créer son accès."}
+                ? tr("Une fois la personne connectée, son accès est lié à son compte Clerk : vous pouvez corriger son email ici sans lui couper l'accès. Tant qu'elle ne s'est jamais connectée, changer son email lui envoie une nouvelle invitation.")
+                : tr('Aucun mot de passe à définir : la personne reçoit une invitation par email pour créer son accès.')}
             </p>
 
             <div>
-              <Label>Pause déjeuner</Label>
+              <Label>{tr('Pause déjeuner')}</Label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Input type="time" aria-label="Début de la pause déjeuner" value={form.pauseDebut} onChange={(e) => setForm((f) => ({ ...f, pauseDebut: e.target.value }))} className="w-32" />
+                <Input type="time" aria-label={tr('Début de la pause déjeuner')} value={form.pauseDebut} onChange={(e) => setForm((f) => ({ ...f, pauseDebut: e.target.value }))} className="w-32" />
                 <span className="text-xs text-muted-foreground">à</span>
-                <Input type="time" aria-label="Fin de la pause déjeuner" value={form.pauseFin} onChange={(e) => setForm((f) => ({ ...f, pauseFin: e.target.value }))} className="w-32" />
+                <Input type="time" aria-label={tr('Fin de la pause déjeuner')} value={form.pauseFin} onChange={(e) => setForm((f) => ({ ...f, pauseFin: e.target.value }))} className="w-32" />
                 {(form.pauseDebut || form.pauseFin) && (
                   <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setForm((f) => ({ ...f, pauseDebut: '', pauseFin: '' }))}>
-                    Retirer
+                    {tr('Retirer')}
                   </button>
                 )}
               </div>
-              <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">Aucun rendez-vous n'est proposé pendant la pause, chaque jour travaillé. Laissez vide s'il n'y en a pas.</p>
+              <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">{tr("Aucun rendez-vous n'est proposé pendant la pause, chaque jour travaillé. Laissez vide s'il n'y en a pas.")}</p>
             </div>
 
             <div>
-              <Label>Disponibilités hebdomadaires</Label>
+              <Label>{tr('Disponibilités hebdomadaires')}</Label>
               <div className="mt-2 space-y-2">
                 {JOURS.map((j) => {
                   const d = dispos[j.value]
@@ -449,7 +454,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
                           d.active ? 'border-gold bg-gold text-background' : 'border-border/70 text-muted-foreground',
                         )}
                       >
-                        {j.label}
+                        {tr(j.label)}
                       </button>
                       {d.active && (
                         <>
@@ -479,7 +484,7 @@ export function EquipeManager({ initial }: { initial: Coiffeur[] }) {
             <DialogFooter>
               <Button type="submit" disabled={loading || photoUploading}>
                 {loading && <Loader2 className="size-4 animate-spin" />}
-                Enregistrer
+                {tr('Enregistrer')}
               </Button>
             </DialogFooter>
           </form>

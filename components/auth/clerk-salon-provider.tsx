@@ -1,6 +1,7 @@
 import { ClerkProvider } from '@clerk/nextjs'
-import { frFR } from '@clerk/localizations'
+import { arSA, frFR } from '@clerk/localizations'
 
+import { getLangue } from '@/lib/i18n/serveur'
 import { salonUrl } from '@/lib/salon-host'
 
 // Thème Clerk aligné sur le site (fond sombre, accent doré).
@@ -42,11 +43,12 @@ const clerkAppearance = {
  * Clerk (plus légères et servies depuis le cache).
  * Sans clés Clerk (tests locaux), il ne monte rien.
  */
-export function ClerkSalonProvider({ children }: { children: React.ReactNode }) {
+export async function ClerkSalonProvider({ children }: { children: React.ReactNode }) {
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) return <>{children}</>
+  const langue = await getLangue()
   return (
     <ClerkProvider
-      localization={frFR}
+      localization={langue === 'ar' ? arSA : frFR}
       appearance={clerkAppearance}
       signInUrl={salonUrl('/connexion')}
       signUpUrl={salonUrl('/inscription')}

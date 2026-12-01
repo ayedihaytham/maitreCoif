@@ -4,15 +4,20 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
 import { AdminPageHead } from '@/components/admin/page-head'
 import { prisma } from '@/lib/prisma'
-import { ServicesManager } from '@/components/admin/services-manager'
+import { ServicesManager } from '@/components/admin/services-manager'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Services',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Services'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminServicesPage() {
+  const tr = await getT()
   const session = await auth()
   if (session?.user.role !== 'ADMIN') redirect('/planning')
 
@@ -25,10 +30,10 @@ export default async function AdminServicesPage() {
         section="Services"
         titre={
           <>
-            Les <em>prestations.</em>
+            {tr('Les')}{' '}<em>{tr('prestations.')}</em>
           </>
         }
-        description="Nom, prix et durée : la durée détermine les créneaux proposés en ligne. Un service désactivé n'est plus réservable. Les clients peuvent cumuler plusieurs services (durées et prix s'additionnent) ; pour proposer un forfait à tarif réduit (ex. « Coupe + Barbe »), créez-le ici comme un service à part entière."
+        description={tr("Nom, prix et durée : la durée détermine les créneaux proposés en ligne. Un service désactivé n'est plus réservable. Les clients peuvent cumuler plusieurs services (durées et prix s'additionnent) ; pour proposer un forfait à tarif réduit (ex. « Coupe + Barbe »), créez-le ici comme un service à part entière.")}
       />
       <div className="ad-body">
         <ServicesManager initial={servicesForClient} />

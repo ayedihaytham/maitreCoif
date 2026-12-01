@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
 import type { PackPublic } from '@/lib/boutique'
+import { getT } from '@/lib/i18n/serveur'
 import { formatPrix } from '@/lib/utils'
 
 /**
@@ -10,21 +11,22 @@ import { formatPrix } from '@/lib/utils'
  * (data-dir="rev" : voir Cinema). Les cartes sont rangées de droite à gauche (row-reverse) : le premier
  * pack apparaît d'abord, l'ordre de tabulation reste l'ordre de lecture. Rien si aucun pack n'est proposé.
  */
-export function PacksAccueil({ packs }: { packs: PackPublic[] }) {
+export async function PacksAccueil({ packs }: { packs: PackPublic[] }) {
   if (packs.length === 0) return null
+  const t = await getT()
 
   return (
     <section className="h-reel rev" data-scene="9" data-pin data-dir="rev" style={{ '--n': packs.length } as CSSProperties} aria-labelledby="t-packs">
       <div className="h-stage">
         <div className="h-reel-head">
           <div>
-            <div className="lbl">Nos packs</div>
+            <div className="lbl">{t('Nos packs')}</div>
             <h2 className="h2" id="t-packs">
-              Plus de soins, <em>un meilleur prix.</em>
+              {t('Plus de soins,')} <em>{t('un meilleur prix.')}</em>
             </h2>
           </div>
           <Link className="tlink" href="/services?vue=packs" data-ph="tous-les-packs">
-            Tous nos packs <ArrowRight className="size-3.5" aria-hidden="true" />
+            {t('Tous nos packs')} <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -44,7 +46,7 @@ export function PacksAccueil({ packs }: { packs: PackPublic[] }) {
                   <b>{formatPrix(k.final)}</b>
                 </div>
                 <Link className="tlink" href={`/reservation?packId=${k.id}`} style={{ marginTop: 18 }} data-ph="accueil-pack">
-                  Réserver <ArrowRight className="size-3.5" aria-hidden="true" />
+                  {t('Réserver')} <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </article>

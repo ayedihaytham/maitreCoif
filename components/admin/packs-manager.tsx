@@ -11,6 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import type { PackAdmin } from '@/lib/boutique-admin'
 import { prixPack, type TypeRemise } from '@/lib/boutique-constantes'
 import { cn, formatPrix } from '@/lib/utils'
+import { useT } from '@/components/i18n/langue'
+import { n_ } from '@/lib/i18n'
 
 export interface ChoixService {
   id: string
@@ -23,15 +25,16 @@ export interface ChoixService {
 const vide = { nom: '', description: '', remiseType: 'POURCENTAGE' as TypeRemise, remiseValeur: '15', debut: '', fin: '', actif: true }
 
 const RAISONS: Record<string, string> = {
-  desactive: 'Désactivé',
-  periode: 'Hors de sa période de validité',
-  'element-inactif': 'Masqué : une prestation est désactivée',
-  rupture: 'Masqué',
+  desactive: n_('Désactivé'),
+  periode: n_('Hors de sa période de validité'),
+  'element-inactif': n_('Masqué : une prestation est désactivée'),
+  rupture: n_('Masqué'),
 }
 
 const cle = (type: 'produit' | 'service', id: string) => `${type}:${id}`
 
 export function PacksManager({ initial, services }: { initial: PackAdmin[]; services: ChoixService[] }) {
+  const tr = useT()
   const [packs, setPacks] = useState(initial)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -90,7 +93,7 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault()
     setErreur(null)
-    if (nbElements === 0) return setErreur('Cochez au moins une prestation.')
+    if (nbElements === 0) return setErreur(tr('Cochez au moins une prestation.'))
     setChargement(true)
     try {
       const corps = {
@@ -114,12 +117,12 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         const champs = data.error?.fieldErrors as Record<string, string[]> | undefined
-        setErreur(typeof data.error === 'string' ? data.error : (champs && Object.values(champs).flat()[0]) || 'Une erreur est survenue.')
+        setErreur(typeof data.error === 'string' ? tr(data.error) : (champs && Object.values(champs).flat()[0]) || tr('Une erreur est survenue.'))
         return
       }
       setPacks((prev) => (edition ? prev.map((p) => (p.id === data.id ? data : p)) : [data, ...prev]))
       setOuvert(false)
-      setMessage(edition ? `Le pack « ${data.nom} » a été mis à jour.` : `Le pack « ${data.nom} » est créé${data.actif ? ' et visible sur le site' : ''}.`)
+      setMessage(edition ? tr('Le pack « {nom} » a été mis à jour.', { nom: data.nom }) : tr('Le pack « {nom} » est créé{v1}.', { nom: data.nom, v1: data.actif ? tr(' et visible sur le site') : '' }))
     } finally {
       setChargement(false)
     }
@@ -129,18 +132,18 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
     setMessage(null)
     const res = await fetch(`/api/admin/packs/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actif: !p.actif }) })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) return setMessage('Impossible de modifier ce pack pour l’instant.')
+    if (!res.ok) return setMessage(tr('Impossible de modifier ce pack pour l’instant.'))
     setPacks((prev) => prev.map((x) => (x.id === p.id ? data : x)))
   }
 
   async function supprimer(p: PackAdmin) {
     setMessage(null)
-    if (!confirm(`Supprimer définitivement le pack « ${p.nom} » ? Les anciennes réservations gardent son contenu et son prix.`)) return
+    if (!confirm(tr('Supprimer définitivement le pack « {nom} » ? Les anciennes réservations gardent son contenu et son prix.', { nom: p.nom }))) return
     const res = await fetch(`/api/admin/packs/${p.id}`, { method: 'DELETE' })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) return setMessage(data.error ?? 'Suppression impossible.')
+    if (!res.ok) return setMessage(tr(data.error) ?? tr('Suppression impossible.'))
     setPacks((prev) => prev.filter((x) => x.id !== p.id))
-    setMessage(`Le pack « ${p.nom} » a été supprimé.`)
+    setMessage(tr('Le pack « {nom} » a été supprimé.', { nom: p.nom }))
   }
 
   const enLigne = packs.filter((p) => p.actif && !p.raison).length
@@ -149,23 +152,23 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
   return (
     <div>
       <div className="bo-kpis">
-        <section className="ad-card bo-kpi" aria-label="Packs en ligne">
-          <span className="lbl dim">Packs en ligne</span>
+        <section className="ad-card bo-kpi" aria-label={tr('Packs en ligne')}>
+          <span className="lbl dim">{tr('Packs en ligne')}</span>
           <b>{enLigne}</b>
         </section>
-        <section className="ad-card bo-kpi" aria-label="Packs au total">
-          <span className="lbl dim">Packs créés</span>
+        <section className="ad-card bo-kpi" aria-label={tr('Packs au total')}>
+          <span className="lbl dim">{tr('Packs créés')}</span>
           <b>{packs.length}</b>
         </section>
-        <section className="ad-card bo-kpi" aria-label="Remise moyenne">
-          <span className="lbl dim">Remise moyenne</span>
+        <section className="ad-card bo-kpi" aria-label={tr('Remise moyenne')}>
+          <span className="lbl dim">{tr('Remise moyenne')}</span>
           <b>{remiseMoyenne} %</b>
         </section>
       </div>
 
       <div className="bo-tools" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="ad-btn gold" onClick={ouvrirCreation}>
-          <Plus aria-hidden="true" /> Créer un pack
+          <Plus aria-hidden="true" /> {tr('Créer un pack')}
         </button>
       </div>
 
@@ -198,25 +201,25 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
               <div>
                 {p.prix.economie > 0 && <s>{formatPrix(p.prix.normal)}</s>}
                 <b>{formatPrix(p.prix.final)}</b>
-                {p.prix.economie > 0 && <span className="econ">Économie : {formatPrix(p.prix.economie)}</span>}
+                {p.prix.economie > 0 && <span className="econ">{tr('Économie :')}{' '}{formatPrix(p.prix.economie)}</span>}
               </div>
-              <span className={cn('ad-tag', !p.actif ? 'mut' : p.raison ? 'red' : 'green')}>{!p.actif ? 'Désactivé' : p.raison ? RAISONS[p.raison] : 'En ligne'}</span>
+              <span className={cn('ad-tag', !p.actif ? 'mut' : p.raison ? 'red' : 'green')}>{!p.actif ? tr('Désactivé') : p.raison ? tr(RAISONS[p.raison]) : tr('En ligne')}</span>
             </div>
             {(p.debut || p.fin) && (
               <p className="bo-periode">
-                {p.debut ? `À partir du ${p.debut.split('-').reverse().join('/')}` : ''}
+                {p.debut ? tr('À partir du {p}', { p: p.debut.split('-').reverse().join('/') }) : ''}
                 {p.debut && p.fin ? ' · ' : ''}
-                {p.fin ? `Jusqu’au ${p.fin.split('-').reverse().join('/')}` : ''}
+                {p.fin ? tr('Jusqu’au {p}', { p: p.fin.split('-').reverse().join('/') }) : ''}
               </p>
             )}
             <div className="bo-pack-actions">
               <button type="button" className="ad-btn line sm" onClick={() => ouvrirEdition(p)}>
-                <Pencil aria-hidden="true" /> Modifier
+                <Pencil aria-hidden="true" /> {tr('Modifier')}
               </button>
               <button type="button" className={`ad-btn sm ${p.actif ? 'danger' : 'line'}`} onClick={() => basculer(p)}>
-                <Power aria-hidden="true" /> {p.actif ? 'Désactiver' : 'Activer'}
+                <Power aria-hidden="true" /> {p.actif ? tr('Désactiver') : tr('Activer')}
               </button>
-              <button type="button" className="ad-btn sm danger" onClick={() => supprimer(p)} aria-label={`Supprimer le pack ${p.nom}`}>
+              <button type="button" className="ad-btn sm danger" onClick={() => supprimer(p)} aria-label={tr('Supprimer le pack {nom}', { nom: p.nom })}>
                 <Trash2 aria-hidden="true" />
               </button>
             </div>
@@ -225,8 +228,8 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
         {packs.length === 0 && (
           <div className="ad-card bo-pack-vide">
             <Gift aria-hidden="true" />
-            <b>Aucun pack pour le moment</b>
-            <span>Par exemple : coupe + barbe + soin à prix réduit.</span>
+            <b>{tr('Aucun pack pour le moment')}</b>
+            <span>{tr('Par exemple : coupe + barbe + soin à prix réduit.')}</span>
           </div>
         )}
       </div>
@@ -234,61 +237,61 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{edition ? 'Modifier le pack' : 'Créer un pack'}</DialogTitle>
-            <DialogDescription>Cochez les prestations du pack, choisissez la remise : le prix se calcule tout seul. Le client le réserve comme une prestation, en choisissant son créneau.</DialogDescription>
+            <DialogTitle>{edition ? tr('Modifier le pack') : tr('Créer un pack')}</DialogTitle>
+            <DialogDescription>{tr('Cochez les prestations du pack, choisissez la remise : le prix se calcule tout seul. Le client le réserve comme une prestation, en choisissant son créneau.')}</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={enregistrer} className="bo-pack-form">
             <div className="bo-pack-form-main space-y-4">
               <div>
-                <Label htmlFor="k-nom">Nom du pack</Label>
-                <Input id="k-nom" required value={form.nom} onChange={(e) => setForm((f) => ({ ...f, nom: e.target.value }))} className="mt-1.5" placeholder="Pack Barbier" />
+                <Label htmlFor="k-nom">{tr('Nom du pack')}</Label>
+                <Input id="k-nom" required value={form.nom} onChange={(e) => setForm((f) => ({ ...f, nom: e.target.value }))} className="mt-1.5" placeholder={tr('Pack Barbier')} />
               </div>
               <div>
-                <Label htmlFor="k-desc">Description</Label>
+                <Label htmlFor="k-desc">{tr('Description')}</Label>
                 <Textarea id="k-desc" rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className="mt-1.5" />
               </div>
 
               <fieldset className="bo-pick">
-                <legend>Ce qu’il contient</legend>
+                <legend>{tr('Ce qu’il contient')}</legend>
                 {services.length > 0 && (
                   <>
-                    <div className="lbl">Prestations</div>
+                    <div className="lbl">{tr('Prestations')}</div>
                     <ul>
                       {services.map((s) => (
-                        <LigneChoix key={s.id} k={cle('service', s.id)} nom={s.nom} sous={`${s.duree} min${s.actif ? '' : ' · désactivée'}`} prix={s.prix} choix={choix} cocher={cocher} />
+                        <LigneChoix key={s.id} k={cle('service', s.id)} nom={s.nom} sous={`${s.duree} ${tr('min')}${s.actif ? '' : ` · ${tr('désactivée')}`}`} prix={s.prix} choix={choix} cocher={cocher} />
                       ))}
                     </ul>
                   </>
                 )}
-                {services.length === 0 && <p className="ad-empty">Créez d’abord des services.</p>}
+                {services.length === 0 && <p className="ad-empty">{tr('Créez d’abord des services.')}</p>}
               </fieldset>
 
               <div className="bo-remise">
                 <div>
-                  <span className="cap">Type de remise</span>
-                  <div className="ad-seg" role="group" aria-label="Type de remise">
+                  <span className="cap">{tr('Type de remise')}</span>
+                  <div className="ad-seg" role="group" aria-label={tr('Type de remise')}>
                     <button type="button" className={form.remiseType === 'POURCENTAGE' ? 'on' : ''} aria-pressed={form.remiseType === 'POURCENTAGE'} onClick={() => setForm((f) => ({ ...f, remiseType: 'POURCENTAGE', remiseValeur: f.remiseType === 'POURCENTAGE' ? f.remiseValeur : '15' }))}>
-                      Pourcentage
+                      {tr('Pourcentage')}
                     </button>
                     <button type="button" className={form.remiseType === 'PRIX_FIXE' ? 'on' : ''} aria-pressed={form.remiseType === 'PRIX_FIXE'} onClick={() => setForm((f) => ({ ...f, remiseType: 'PRIX_FIXE', remiseValeur: f.remiseType === 'PRIX_FIXE' ? f.remiseValeur : calcul.normal ? String(Math.round(calcul.normal * 0.85 * 100) / 100) : '' }))}>
-                      Prix fixe
+                      {tr('Prix fixe')}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="k-val">{form.remiseType === 'POURCENTAGE' ? 'Remise (%)' : 'Prix du pack (DT)'}</Label>
+                  <Label htmlFor="k-val">{form.remiseType === 'POURCENTAGE' ? tr('Remise (%)') : tr('Prix du pack (DT)')}</Label>
                   <Input id="k-val" required inputMode="decimal" value={form.remiseValeur} onChange={(e) => setForm((f) => ({ ...f, remiseValeur: e.target.value }))} className="mt-1.5" />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="k-debut">Valable à partir du (facultatif)</Label>
+                  <Label htmlFor="k-debut">{tr('Valable à partir du (facultatif)')}</Label>
                   <Input id="k-debut" type="date" value={form.debut} onChange={(e) => setForm((f) => ({ ...f, debut: e.target.value }))} className="mt-1.5" />
                 </div>
                 <div>
-                  <Label htmlFor="k-fin">Jusqu’au (facultatif)</Label>
+                  <Label htmlFor="k-fin">{tr('Jusqu’au (facultatif)')}</Label>
                   <Input id="k-fin" type="date" min={form.debut || undefined} value={form.fin} onChange={(e) => setForm((f) => ({ ...f, fin: e.target.value }))} className="mt-1.5" />
                 </div>
               </div>
@@ -296,29 +299,29 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
               <label className="bo-visible">
                 <input type="checkbox" checked={form.actif} onChange={(e) => setForm((f) => ({ ...f, actif: e.target.checked }))} />
                 <span>
-                  <b>Visible sur le site</b>
-                  <small>Un pack dont une prestation est désactivée est automatiquement masqué.</small>
+                  <b>{tr('Visible sur le site')}</b>
+                  <small>{tr('Un pack dont une prestation est désactivée est automatiquement masqué.')}</small>
                 </span>
               </label>
             </div>
 
-            <aside className="bo-pack-sum" aria-label="Récapitulatif du prix" aria-live="polite">
-              <div className="lbl">Récapitulatif</div>
+            <aside className="bo-pack-sum" aria-label={tr('Récapitulatif du prix')} aria-live="polite">
+              <div className="lbl">{tr('Récapitulatif')}</div>
               <dl>
                 <div>
-                  <dt>Prix normal ({nbElements} prestation{nbElements > 1 ? 's' : ''})</dt>
+                  <dt>{tr('Prix normal (')}{nbElements} {tr('prestation')}{nbElements > 1 ? 's' : ''})</dt>
                   <dd>{formatPrix(calcul.normal)}</dd>
                 </div>
                 <div>
-                  <dt>{form.remiseType === 'POURCENTAGE' ? `Remise de ${Number.isFinite(valeur) ? valeur : 0} %` : 'Remise'}</dt>
+                  <dt>{form.remiseType === 'POURCENTAGE' ? tr('Remise de {v0} %', { v0: Number.isFinite(valeur) ? valeur : 0 }) : tr('Remise')}</dt>
                   <dd className="econ">−{formatPrix(calcul.economie)}</dd>
                 </div>
                 <div className="big">
-                  <dt>Prix du pack</dt>
+                  <dt>{tr('Prix du pack')}</dt>
                   <dd>{formatPrix(calcul.final)}</dd>
                 </div>
               </dl>
-              <p>{calcul.economie > 0 ? `Le client économise ${formatPrix(calcul.economie)} (−${calcul.pourcentage} %).` : 'Aucune remise pour le moment.'}</p>
+              <p>{calcul.economie > 0 ? tr('Le client économise {formatPrix} (−{pourcentage} %).', { formatPrix: formatPrix(calcul.economie), pourcentage: calcul.pourcentage }) : tr('Aucune remise pour le moment.')}</p>
             </aside>
 
             {erreur && (
@@ -330,7 +333,7 @@ export function PacksManager({ initial, services }: { initial: PackAdmin[]; serv
             <DialogFooter className="bo-pack-footer">
               <Button type="submit" disabled={chargement}>
                 {chargement && <Loader2 className="size-4 animate-spin" />}
-                Enregistrer le pack
+                {tr('Enregistrer le pack')}
               </Button>
             </DialogFooter>
           </form>

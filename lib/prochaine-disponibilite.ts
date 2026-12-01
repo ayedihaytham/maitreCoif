@@ -50,11 +50,11 @@ export async function prochaineDisponibilite(horizonJours = 14): Promise<Prochai
   return { ...meilleur, joursAvant }
 }
 
-/** « aujourd'hui », « demain » ou « vendredi 13 novembre ». */
-export function libelleJour(dateISO: string, joursAvant: number): string {
-  if (joursAvant === 0) return "aujourd'hui"
-  if (joursAvant === 1) return 'demain'
-  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString('fr-FR', {
+/** « aujourd'hui », « demain » ou « vendredi 13 novembre » (en arabe : اليوم, غدًا, ou la date en arabe). */
+export function libelleJour(dateISO: string, joursAvant: number, langue: 'fr' | 'ar' = 'fr'): string {
+  if (joursAvant === 0) return langue === 'ar' ? 'اليوم' : "aujourd'hui"
+  if (joursAvant === 1) return langue === 'ar' ? 'غدًا' : 'demain'
+  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(langue === 'ar' ? 'ar-TN-u-nu-latn' : 'fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

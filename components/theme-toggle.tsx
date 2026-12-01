@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
+import { useT } from '@/components/i18n/langue'
+
 type Theme = 'dark' | 'light'
 
 /**
@@ -13,6 +15,7 @@ type Theme = 'dark' | 'light'
  */
 export function ThemeToggle({ className, libelle }: { className?: string; libelle?: string }) {
   const [theme, setTheme] = useState<Theme>('dark')
+  const t = useT()
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
@@ -35,12 +38,12 @@ export function ThemeToggle({ className, libelle }: { className?: string; libell
       className={`theme-toggle${className ? ` ${className}` : ''}`}
       onClick={basculer}
       data-ph="theme"
-      aria-label={theme === 'light' ? 'Passer au thème sombre' : 'Passer au thème clair'}
-      title={theme === 'light' ? 'Thème sombre' : 'Thème clair'}
+      aria-label={theme === 'light' ? t('Passer au thème sombre') : t('Passer au thème clair')}
+      title={theme === 'light' ? t('Thème sombre') : t('Thème clair')}
     >
       <Sun className="i-sun" aria-hidden="true" />
       <Moon className="i-moon" aria-hidden="true" />
-      <span className="tt-label">{libelle ?? (theme === 'light' ? 'Thème sombre' : 'Thème clair')}</span>
+      <span className="tt-label">{libelle ?? (theme === 'light' ? t('Thème sombre') : t('Thème clair'))}</span>
     </button>
   )
 }

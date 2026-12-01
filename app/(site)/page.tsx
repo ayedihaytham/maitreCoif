@@ -19,9 +19,10 @@ import { libelleJour, prochaineDisponibilite } from '@/lib/prochaine-disponibili
 import { prisma } from '@/lib/prisma'
 import { inclurePrestations, prestationsDuRendezVous } from '@/lib/prestations'
 import { formatPrix } from '@/lib/utils'
+import { getLangue, getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Accueil',
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())('Accueil') }
 }
 
 // Régénération périodique plutôt que rendu forcé à chaque requête : le
@@ -65,6 +66,7 @@ async function getAccueilData() {
 }
 
 export default async function AccueilPage() {
+  const [t, langue] = await Promise.all([getT(), getLangue()])
   const { tousLesServices, coiffeurs, avis, statsAvis, photosSalon, prochaine, boutique, packs } = await getAccueilData()
 
   // Quelques produits, ceux en stock d'abord.
@@ -77,7 +79,7 @@ export default async function AccueilPage() {
     note: a.note,
     texte: a.commentaire ?? '',
     client: a.rendezVous.clientNom,
-    meta: `${prestationsDuRendezVous(a.rendezVous).nom} · avec ${a.rendezVous.coiffeur.prenom} ${a.rendezVous.coiffeur.nom}`,
+    meta: `${prestationsDuRendezVous(a.rendezVous).nom} · ${t('avec {nom}', { nom: `${a.rendezVous.coiffeur.prenom} ${a.rendezVous.coiffeur.nom}` })}`,
   }))
   const moyenne = statsAvis._avg.note
   const nbAvis = statsAvis._count._all
@@ -91,11 +93,11 @@ export default async function AccueilPage() {
       <Cinema />
 
       {/* Ouverture */}
-      <section className="h-hero" data-scene="0" data-track="out" aria-label="Ouverture">
+      <section className="h-hero" data-scene="0" data-track="out" aria-label={t('Ouverture')}>
         <div className="h-media">
           <Image
             src="/maitre-coif-facade.jpg"
-            alt="Enseigne lumineuse Maitre Coif, en lettres rétro-éclairées"
+            alt={t('Enseigne lumineuse Maitre Coif, en lettres rétro-éclairées')}
             fill
             preload
             sizes="100vw"
@@ -113,34 +115,33 @@ export default async function AccueilPage() {
         <div className="h-copy">
           <div className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ width: 32, height: 1, background: 'var(--mc-gold)' }} />
-            Salon de coiffure &amp; barbier
+            {t('Salon de coiffure & barbier')}
           </div>
           <h1 className="h-title">
             <span className="ln" style={{ '--i': 0 } as CSSProperties}>
-              <span>L&apos;art de la coupe,</span>
+              <span>{t("L'art de la coupe,")}</span>
             </span>
             <span className="ln gold" style={{ '--i': 1 } as CSSProperties}>
-              <span>révélé avec</span>
+              <span>{t('révélé avec')}</span>
             </span>
             <span className="ln gold" style={{ '--i': 2 } as CSSProperties}>
-              <span>précision.</span>
+              <span>{t('précision.')}</span>
             </span>
           </h1>
           <p className="h-sub">
-            Chez Maitre Coif, chaque rendez-vous est pensé pour révéler votre style, dans un cadre élégant et attentif au
-            détail.
+            {t('Chez Maitre Coif, chaque rendez-vous est pensé pour révéler votre style, dans un cadre élégant et attentif au détail.')}
           </p>
           <div className="h-cta">
             <Link className="btn btn-gold" href="/reservation" data-ph="reserver-accueil">
-              Réserver un rendez-vous <ArrowRight className="size-4" aria-hidden="true" />
+              {t('Réserver un rendez-vous')} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link className="btn btn-ghost" href="/equipe">
-              Découvrir l&apos;équipe
+              {t("Découvrir l'équipe")}
             </Link>
           </div>
         </div>
         <div className="h-scroll" aria-hidden="true">
-          Défiler
+          {t('Défiler')}
           <i />
         </div>
       </section>
@@ -154,13 +155,13 @@ export default async function AccueilPage() {
           <div className="h-stage">
             <div className="h-reel-head">
               <div>
-                <div className="lbl">Nos prestations</div>
+                <div className="lbl">{t('Nos prestations')}</div>
                 <h2 className="h2" id="t-serv">
-                  Tous nos gestes, <em>une signature.</em>
+                  {t('Tous nos gestes,')} <em>{t('une signature.')}</em>
                 </h2>
               </div>
               <Link className="tlink" href="/services" data-ph="tous-les-services">
-                Tous nos services <ArrowRight className="size-3.5" aria-hidden="true" />
+                {t('Tous nos services')} <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
 
@@ -177,12 +178,12 @@ export default async function AccueilPage() {
                     <div className="meta">
                       <span className="dur" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                         <Clock className="size-3.5" aria-hidden="true" />
-                        {s.duree} min
+                        {t('{n} min', { n: s.duree })}
                       </span>
                       <b>{formatPrix(Number(s.prix))}</b>
                     </div>
                     <Link className="tlink" href={`/reservation?serviceId=${s.id}`} style={{ marginTop: 18 }} data-ph="reserver-prestation">
-                      Réserver <ArrowRight className="size-3.5" aria-hidden="true" />
+                      {t('Réserver')} <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </article>
@@ -197,7 +198,7 @@ export default async function AccueilPage() {
         <div className="h-uni-media">
           <Image
             src={photoPrincipale ? `/api/galerie/${photoPrincipale.id}/image` : '/maitre-coif-interieur.jpg'}
-            alt={photoPrincipale?.legende || 'Mur de cadres du salon, affiche Maitre Coif Since 2005'}
+            alt={photoPrincipale?.legende || t('Mur de cadres du salon, affiche Maitre Coif Since 2005')}
             fill
             sizes="100vw"
           />
@@ -207,11 +208,11 @@ export default async function AccueilPage() {
         </div>
         <div className="h-pip">
           <span>
-            Notre enseigne
+            {t('Notre enseigne')}
           </span>
           <Image
             src={photoSecondaire ? `/api/galerie/${photoSecondaire.id}/image` : '/maitre-coif-facade.jpg'}
-            alt={photoSecondaire?.legende || "Détail de l'enseigne lumineuse"}
+            alt={photoSecondaire?.legende || t("Détail de l'enseigne lumineuse")}
             fill
             sizes="340px"
           />
@@ -219,29 +220,28 @@ export default async function AccueilPage() {
 
         <div className="h-uni-copy">
           <Reveal>
-            <div className="lbl">Le salon</div>
+            <div className="lbl">{t('Le salon')}</div>
           </Reveal>
           <Reveal as="h2" delay={1} className="h2" id="t-uni">
-            Un cadre pensé dans les <em>moindres détails.</em>
+            {t('Un cadre pensé dans les')} <em>{t('moindres détails.')}</em>
           </Reveal>
           <Reveal as="p" delay={2} className="h-subs">
             <span>
-              Chez Maitre Coif, l&apos;expérience commence dès l&apos;entrée : une décoration soignée, une ambiance chaleureuse
-              et une équipe attentive à chaque détail, pour un moment qui vous ressemble.
+              {t("Chez Maitre Coif, l'expérience commence dès l'entrée : une décoration soignée, une ambiance chaleureuse et une équipe attentive à chaque détail, pour un moment qui vous ressemble.")}
             </span>
           </Reveal>
           <Reveal delay={3} className="h-facts">
             <div>
-              <span className="lbl">Depuis 2005</span>
-              Une adresse installée à Sfax, route Afran.
+              <span className="lbl">{t('Depuis 2005')}</span>
+              {t('Une adresse installée à Sfax, route Afran.')}
             </div>
             <div>
-              <span className="lbl">Sur rendez-vous</span>
-              Réservé à l&apos;avance, pour prendre le temps qu&apos;il faut.
+              <span className="lbl">{t('Sur rendez-vous')}</span>
+              {t("Réservé à l'avance, pour prendre le temps qu'il faut.")}
             </div>
             <div>
-              <span className="lbl">Salon &amp; barbier</span>
-              Coupe, barbe, coloration et soins.
+              <span className="lbl">{t('Salon & barbier')}</span>
+              {t('Coupe, barbe, coloration et soins.')}
             </div>
           </Reveal>
         </div>
@@ -253,13 +253,13 @@ export default async function AccueilPage() {
           <div className="h-stage">
             <div className="h-reel-head">
               <div>
-                <div className="lbl">La galerie</div>
+                <div className="lbl">{t('La galerie')}</div>
                 <h2 className="h2" id="t-gal">
-                  Le salon <em>en images.</em>
+                  {t('Le salon')} <em>{t('en images.')}</em>
                 </h2>
               </div>
               <Link className="tlink" href="/galerie" data-ph="toute-la-galerie">
-                Toute la galerie <ArrowRight className="size-3.5" aria-hidden="true" />
+                {t('Toute la galerie')} <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
 
@@ -268,7 +268,7 @@ export default async function AccueilPage() {
                 <article key={photo.id} className="h-card ph" data-depth>
                   <Image
                     src={`/api/galerie/${photo.id}/image`}
-                    alt={photo.legende || `Photo ${i + 1} du salon Maitre Coif`}
+                    alt={photo.legende || t('Photo {n} du salon Maitre Coif', { n: i + 1 })}
                     fill
                     sizes="(max-width: 760px) 80vw, 440px"
                     className="ph-img"
@@ -287,10 +287,10 @@ export default async function AccueilPage() {
                   +
                 </div>
                 <div>
-                  <h3>Toute la galerie</h3>
-                  <p>Retrouvez toutes les photos du salon et de nos réalisations.</p>
+                  <h3>{t('Toute la galerie')}</h3>
+                  <p>{t('Retrouvez toutes les photos du salon et de nos réalisations.')}</p>
                   <Link className="btn btn-gold" href="/galerie" style={{ marginTop: 22 }} data-ph="toute-la-galerie">
-                    Voir toute la galerie <ArrowRight className="size-4" aria-hidden="true" />
+                    {t('Voir toute la galerie')} <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 </div>
               </article>
@@ -306,18 +306,18 @@ export default async function AccueilPage() {
       {equipe.length > 0 && (
         <section className="h-cast" data-scene="4" data-track aria-labelledby="t-cast">
           <div className="h-cast-word" aria-hidden="true">
-            ÉQUIPE
+            {t('ÉQUIPE')}
           </div>
           <div className="wrap">
             <Reveal className="head-row">
               <div>
-                <div className="lbl">L&apos;équipe</div>
+                <div className="lbl">{t("L'équipe")}</div>
                 <h2 className="h2" id="t-cast">
-                  Rencontrez <em>nos coiffeurs.</em>
+                  {t('Rencontrez')} <em>{t('nos coiffeurs.')}</em>
                 </h2>
               </div>
               <Link className="tlink" href="/equipe" data-ph="toute-l-equipe">
-                Toute l&apos;équipe <ArrowRight className="size-3.5" aria-hidden="true" />
+                {t("Toute l'équipe")} <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </Reveal>
 
@@ -327,7 +327,7 @@ export default async function AccueilPage() {
                 <Reveal as="article" key={c.id} className="h-cs" delay={i}>
                   <Projecteur />
                   <div className="tag">
-                    <b>{c.role === 'ADMIN' ? 'Gérant · Fondateur' : 'Coiffeur'}</b>
+                    <b>{c.role === 'ADMIN' ? t('Gérant · Fondateur') : t('Coiffeur')}</b>
                   </div>
                   <PortraitRond portrait={c.portrait} nom={`${c.prenom} ${c.nom}`} />
                   <h3>
@@ -344,7 +344,7 @@ export default async function AccueilPage() {
                   )}
                   {c.bio && <p>{c.bio}</p>}
                   <Link className="tlink" href={`/reservation?coiffeurId=${c.id}`} data-ph="reserver-coiffeur">
-                    Réserver avec {c.prenom} <ArrowRight className="size-3.5" aria-hidden="true" />
+                    {t('Réserver avec {prenom}', { prenom: c.prenom })} <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </Reveal>
               ))}
@@ -362,7 +362,7 @@ export default async function AccueilPage() {
           <div className="wrap" style={{ position: 'relative' }}>
             <Reveal>
               <div className="lbl" id="t-crit">
-                Ils nous font confiance
+                {t('Ils nous font confiance')}
               </div>
             </Reveal>
             <Reveal delay={1}>
@@ -371,7 +371,7 @@ export default async function AccueilPage() {
             {moyenne !== null && (
               <Reveal delay={2}>
                 <div style={{ marginTop: 34, fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--mc-muted)' }}>
-                  Note moyenne {moyenne.toFixed(1).replace('.', ',')} / 5 · {nbAvis} avis
+                  {t('Note moyenne {note} / 5 · {n} avis', { note: moyenne.toFixed(1).replace('.', ','), n: nbAvis })}
                 </div>
               </Reveal>
             )}
@@ -384,23 +384,23 @@ export default async function AccueilPage() {
         <div className="wrap">
           <Reveal>
             <div className="h-next">
-              <small>{prochaine ? 'Prochaine disponibilité' : 'Disponibilité'}</small>
-              <strong>{prochaine ? `${libelleJour(prochaine.dateISO, prochaine.joursAvant)}, ${prochaine.heure}` : 'Sur rendez-vous'}</strong>
-              {prochaine && <span>avec {prochaine.coiffeur}</span>}
+              <small>{prochaine ? t('Prochaine disponibilité') : t('Disponibilité')}</small>
+              <strong>{prochaine ? `${libelleJour(prochaine.dateISO, prochaine.joursAvant, langue)}${langue === 'ar' ? '، ' : ', '}${prochaine.heure}` : t('Sur rendez-vous')}</strong>
+              {prochaine && <span>{t('avec {nom}', { nom: prochaine.coiffeur })}</span>}
             </div>
           </Reveal>
 
           <Reveal as="h2" delay={1} className="h-title-end" id="t-cta">
-            Prêt à révéler <em>votre style ?</em>
+            {t('Prêt à révéler')} <em>{t('votre style ?')}</em>
           </Reveal>
           <Reveal delay={2} className="cta-final">
             <Link className="btn btn-gold" href="/reservation" style={{ height: 62, padding: '0 44px', fontSize: 13 }} data-ph="reserver-fin">
-              Réserver mon rendez-vous <ArrowRight className="size-4" aria-hidden="true" />
+              {t('Réserver mon rendez-vous')} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Reveal>
           <Reveal delay={3}>
             <div style={{ marginTop: 22, fontSize: 13, color: 'var(--mc-muted)' }}>
-              Confirmation immédiate · Annulation possible jusqu&apos;à 2 h avant le rendez-vous
+              {t("Confirmation immédiate · Annulation possible jusqu'à 2 h avant le rendez-vous")}
             </div>
           </Reveal>
         </div>

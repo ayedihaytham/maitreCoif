@@ -1,0 +1,29 @@
+/* ───────── Interface en arabe (html lang="ar" dir="rtl") ─────────
+   Les textes arabes utilisent Cairo ; les chiffres et le latin restent en Manrope. Les mises en page en flex/grid
+   s'inversent seules avec dir="rtl" ; ce fichier corrige ce qui ne suit pas le sens d'écriture. */
+:root[lang="ar"]{--font-sans:var(--font-manrope),var(--font-arabe),system-ui,sans-serif}
+:root[lang="ar"],:root[lang="ar"] :is(.mc,.ad,.es){
+  --mc-sans:var(--font-manrope),var(--font-arabe),system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mc-serif:var(--font-manrope),var(--font-arabe),system-ui,-apple-system,'Segoe UI',sans-serif;
+  --a-sans:var(--font-manrope),var(--font-arabe),system-ui,-apple-system,'Segoe UI',sans-serif;
+  --a-serif:var(--font-manrope),var(--font-arabe),system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+:root[lang="ar"] body{font-family:var(--font-manrope),var(--font-arabe),system-ui,sans-serif}
+:root[lang="ar"] [data-slot="dialog-title"]{font-family:var(--font-manrope),var(--font-arabe),system-ui,sans-serif}
+/* L'espacement entre lettres sépare les lettres arabes liées : on le retire ; l'italique arabe est remplacé par le droit. */
+:root[lang="ar"] *,:root[lang="ar"] *::before,:root[lang="ar"] *::after{letter-spacing:0!important}
+:root[lang="ar"] :is(em,i){font-style:normal}
+/* Les flèches pointent dans le sens de lecture. */
+:root[dir="rtl"] :is(.lucide-arrow-right,.lucide-arrow-left,.lucide-chevron-right,.lucide-chevron-left,.lucide-move-right){transform:scaleX(-1)}
+/* Les pellicules défilent de gauche à droite (calcul fait en coordonnées LTR) ; le texte des cartes reste en arabe. */
+:root[dir="rtl"] .mc .h-strip{direction:ltr}
+:root[dir="rtl"] .mc .h-strip>*{direction:rtl}
+/* Téléphones, chiffres : les numéros et horaires gardent l'ordre de lecture latin. */
+:root[dir="rtl"] :is(input[type="tel"],input[type="email"],.tabular,time){direction:ltr;unicode-bidi:plaintext}
+:root[dir="rtl"] :is(input,textarea){text-align:right}
+:root[dir="rtl"] :is(input[type="tel"],input[type="email"]){text-align:right}
+/* Bouton de langue */
+.choix-langue{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border:1px solid rgb(var(--mc-fg-rgb,245 243 238) / .18);border-radius:2px;background:transparent;color:inherit;font:600 12px/1 var(--mc-sans,system-ui);cursor:pointer;transition:border-color .2s,color .2s}
+.choix-langue span{font-size:14px;line-height:1}
+@media (hover:hover) and (min-width:761px){.choix-langue:hover{border-color:var(--mc-gold,#d4af37);color:var(--mc-gold-ink,#d4af37)}}
+.choix-langue:focus-visible{outline:2px solid var(--mc-gold,#d4af37);outline-offset:2px}

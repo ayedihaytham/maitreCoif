@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import Image from 'next/image'
 
+import { getT } from '@/lib/i18n/serveur'
 import { cn } from '@/lib/utils'
 
 /**
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
  * lumière qui dérive, cadre de viseur, titre révélé ligne par ligne. Le parallaxe est
  * piloté par <Cinema hud={false} /> (data-track="out").
  */
-export function PageHero({
+export async function PageHero({
   etiquette,
   lignes,
   texte,
@@ -22,6 +23,8 @@ export function PageHero({
   image?: string
   courte?: boolean
 }) {
+  // Les pages passent les textes en français : ils sont traduits ici (le texte peut aussi être un élément déjà traduit).
+  const t = await getT()
   return (
     <section className={cn('ph-hero', courte && 'short')} data-track="out">
       {image && (
@@ -37,15 +40,15 @@ export function PageHero({
       <span className="ph-vf br" aria-hidden="true" />
 
       <div className="wrap ph-copy">
-        <div className="lbl">{etiquette}</div>
+        <div className="lbl">{t(etiquette)}</div>
         <h1 className="h-title ph-title">
           {lignes.map((l, i) => (
             <span key={l.t} className={cn('ln', l.or && 'gold')} style={{ '--i': i } as CSSProperties}>
-              <span>{l.t}</span>
+              <span>{t(l.t)}</span>
             </span>
           ))}
         </h1>
-        {texte && <p className="h-sub ph-text">{texte}</p>}
+        {texte && <p className="h-sub ph-text">{typeof texte === 'string' ? t(texte) : texte}</p>}
       </div>
     </section>
   )

@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 
+import { useLangue, useT } from '@/components/i18n/langue'
 import { PortraitRond } from '@/components/site/portrait'
+import { localeIntl, n_, type Langue } from '@/lib/i18n'
 import { TurnstileWidget } from '@/components/reservation/turnstile'
 import { suivre } from '@/lib/analytics'
 import { cn, formatPrix } from '@/lib/utils'
@@ -49,17 +51,23 @@ interface CreneauGrille {
 type EtatJour = 'libre' | 'complet' | 'ferme'
 
 const MAX_PRESTATIONS = 5 // aligné sur lib/prestations.ts
-const STEPS = ['Coiffeur', 'Prestations', 'Créneau', 'Coordonnées'] as const
+const STEPS = [n_('Coiffeur'), n_('Prestations'), n_('Créneau'), n_('Coordonnées')]
 // Noms des étapes envoyés au suivi d'audience (entonnoir de réservation du back-office).
 const ETAPES_SUIVI = ['coiffeur', 'prestations', 'creneau', 'coordonnees'] as const
 const JOURS_PROPOSES = 21
 const JOURS_PAR_PAGE = 7
-const JOURS_COURTS = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM']
-const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const JOURS_COURTS: Record<Langue, string[]> = {
+  fr: ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'],
+  ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+}
+const MOIS_COURTS: Record<Langue, string[]> = {
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  ar: ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+}
 const PERIODES: [string, number, number][] = [
-  ['Matin', 0, 720],
-  ['Après-midi', 720, 1020],
-  ['Soir', 1020, 1440],
+  [n_('Matin'), 0, 720],
+  [n_('Après-midi'), 720, 1020],
+  [n_('Soir'), 1020, 1440],
 ]
 
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`)
@@ -78,8 +86,8 @@ function jourApres(todayISO: string, decalage: number) {
   return d
 }
 
-function dateLongue(iso: string) {
-  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', {
+function dateLongue(iso: string, langue: Langue) {
+  const t = new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeIntl(langue), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -106,6 +114,8 @@ export function ReservationWizard({
   /** Jour courant dans le fuseau du salon (calculé côté serveur). */
   todayISO: string
 }) {
+  const t = useT()
+  const langue = useLangue()
   const coiffeurInitial = coiffeurs.some((c) => c.id === preselectedCoiffeurId) ? preselectedCoiffeurId! : ''
   const packInitial = packs.some((k) => k.id === preselectedPackId) ? preselectedPackId! : ''
   const serviceInitial = !packInitial && services.some((s) => s.id === preselectedServiceId) ? [preselectedServiceId!] : []
@@ -165,12 +175,12 @@ export function ReservationWizard({
         const d = jourApres(todayISO, i)
         return {
           iso: d.toISOString().slice(0, 10),
-          dow: JOURS_COURTS[d.getUTCDay()],
+          dow: JOURS_COURTS[langue][d.getUTCDay()],
           num: d.getUTCDate(),
-          mois: MOIS_COURTS[d.getUTCMonth()],
+          mois: MOIS_COURTS[langue][d.getUTCMonth()],
         }
       }),
-    [todayISO],
+    [todayISO, langue],
   )
 
   // Changement d'étape : retour au début de l'étape et instant d'arrivée (voir plus haut).
@@ -271,9 +281,9 @@ export function ReservationWizard({
     setSubmitError(null)
 
     const errors: Record<string, string> = {}
-    if (clientNom.trim().length < 2) errors.clientNom = 'Nom requis (2 caractères minimum)'
-    if (clientTelephone.trim().length < 6) errors.clientTelephone = 'Numéro de téléphone invalide'
-    if (clientEmail && !/^\S+@\S+\.\S+$/.test(clientEmail)) errors.clientEmail = 'Email invalide'
+    if (clientNom.trim().length < 2) errors.clientNom = n_('Nom requis (2 caractères minimum)')
+    if (clientTelephone.trim().length < 6) errors.clientTelephone = n_('Numéro de téléphone invalide')
+    if (clientEmail && !/^\S+@\S+\.\S+$/.test(clientEmail)) errors.clientEmail = n_('Email invalide')
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       // Amène le premier champ en erreur au centre de l'écran (la barre fixe du bas ne le masque pas).
@@ -283,7 +293,7 @@ export function ReservationWizard({
 
     // Anti-robot : le widget Cloudflare doit être validé avant d'envoyer (s'il est configuré).
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
-      setSubmitError('Merci de valider la vérification anti-robot avant de confirmer.')
+      setSubmitError(n_('Merci de valider la vérification anti-robot avant de confirmer.'))
       return
     }
 
@@ -307,7 +317,7 @@ export function ReservationWizard({
       })
       const data = await res.json()
       if (!res.ok) {
-        setSubmitError(data.error ?? 'Une erreur est survenue, merci de réessayer.')
+        setSubmitError(data.error ?? n_('Une erreur est survenue, merci de réessayer.'))
         setTurnstileToken('')
         setTurnstileKey((k) => k + 1)
         return
@@ -316,7 +326,7 @@ export function ReservationWizard({
       suivre('reservation_confirmee', pack ? { pack: true } : { prestations: serviceIds.length })
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch {
-      setSubmitError('Impossible de contacter le serveur, merci de réessayer.')
+      setSubmitError(n_('Impossible de contacter le serveur, merci de réessayer.'))
     } finally {
       setSubmitting(false)
     }
@@ -327,13 +337,12 @@ export function ReservationWizard({
     return (
       <div>
         <div className="done-h">
-          <div className="lbl">Rendez-vous confirmé</div>
+          <div className="lbl">{t('Rendez-vous confirmé')}</div>
           <h2 className="page-h1">
-            C&apos;est <em>confirmé.</em>
+            {t("C'est")} <em>{t('confirmé.')}</em>
           </h2>
           <p className="lead" style={{ margin: '20px auto 0', maxWidth: 620 }}>
-            Votre rendez-vous est confirmé, aucune validation supplémentaire n&apos;est nécessaire. Conservez votre code
-            de suivi ou scannez le QR code pour le consulter, l&apos;annuler ou demander une modification à tout moment.
+            {t("Votre rendez-vous est confirmé, aucune validation supplémentaire n'est nécessaire. Conservez votre code de suivi ou scannez le QR code pour le consulter, l'annuler ou demander une modification à tout moment.")}
           </p>
         </div>
 
@@ -346,20 +355,20 @@ export function ReservationWizard({
                   {coiffeur.prenom} {coiffeur.nom}
                 </div>
                 <div style={{ marginTop: 6, fontSize: 13.5, color: 'var(--mc-muted)' }}>
-                  {service.nom} · {service.duree} min · {formatPrix(service.prix)}
+                  {service.nom} · {t('{n} min', { n: service.duree })} · {formatPrix(service.prix)}
                 </div>
               </div>
             </div>
             <div className="kv">
               <div>
                 <div className="lbl dim" style={{ fontSize: 10.5 }}>
-                  Date
+                  {t('Date')}
                 </div>
-                <p>{dateLongue(date)}</p>
+                <p>{dateLongue(date, langue)}</p>
               </div>
               <div>
                 <div className="lbl dim" style={{ fontSize: 10.5 }}>
-                  Heure
+                  {t('Heure')}
                 </div>
                 <p style={{ color: 'var(--mc-gold-ink)' }}>
                   {heureDebut} — {heureFin}
@@ -368,15 +377,15 @@ export function ReservationWizard({
             </div>
             <p style={{ margin: '30px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--mc-muted)' }}>
               {clientEmail.trim()
-                ? `Un email de confirmation est envoyé à ${clientEmail.trim()}.`
-                : 'Aucun email renseigné : aucune notification ne sera envoyée, notez bien votre code.'}{' '}
-              Route Afran Km 5, Sfax.
+                ? t('Un email de confirmation est envoyé à {email}.', { email: clientEmail.trim() })
+                : t('Aucun email renseigné : aucune notification ne sera envoyée, notez bien votre code.')}{' '}
+              {t('Route Afran Km 5, Sfax.')}
             </p>
           </div>
           <div className="hz-cut" />
           <div className="hz-stub">
             <div className="lbl dim" style={{ fontSize: 10.5 }}>
-              Code de suivi
+              {t('Code de suivi')}
             </div>
             <div className="code">{confirmation.codeSuivi}</div>
             {/* QR code : mène directement au suivi de ce rendez-vous (statut, annulation, modification) */}
@@ -386,19 +395,19 @@ export function ReservationWizard({
                 src={`/api/qr/${encodeURIComponent(confirmation.codeSuivi)}`}
                 width={168}
                 height={168}
-                alt={`QR code du rendez-vous ${confirmation.codeSuivi} : scannez-le pour suivre votre réservation`}
+                alt={t('QR code du rendez-vous {code} : scannez-le pour suivre votre réservation', { code: confirmation.codeSuivi })}
               />
             </div>
-            <p className="qr-hint">Scannez pour suivre votre rendez-vous</p>
+            <p className="qr-hint">{t('Scannez pour suivre votre rendez-vous')}</p>
           </div>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginTop: 40, flexWrap: 'wrap' }}>
           <Link className="btn btn-gold" href={`/suivi?code=${encodeURIComponent(confirmation.codeSuivi)}`}>
-            Suivre ma réservation
+            {t('Suivre ma réservation')}
           </Link>
           <Link className="btn btn-ghost" href="/">
-            Retour à l&apos;accueil
+            {t("Retour à l'accueil")}
           </Link>
         </div>
       </div>
@@ -407,13 +416,13 @@ export function ReservationWizard({
 
   const pageJours = jours.slice(page * JOURS_PAR_PAGE, (page + 1) * JOURS_PAR_PAGE)
   const peutContinuer = step === 2 && Boolean(heureDebut)
-  const actionMobile = step === 1 || step === 2 ? 'Continuer' : step === 3 ? 'Confirmer' : null
+  const actionMobile = step === 1 || step === 2 ? t('Continuer') : step === 3 ? t('Confirmer') : null
   // Barre fixe du bas (téléphone) : dès qu'une prestation ou un pack est choisi, on peut continuer sans redescendre au bout de la liste.
   const afficherBarre = (step === 1 && Boolean(service && coiffeurId)) || (step === 2 && Boolean(coiffeur && service)) || step === 3
 
   return (
     <div ref={racine} style={{ scrollMarginTop: 84 }} className={cn(afficherBarre && 'has-mbar')}>
-      <ol className="steps" aria-label="Étapes de la réservation">
+      <ol className="steps" aria-label={t('Étapes de la réservation')}>
         {STEPS.map((label, i) => {
           const etat = i < step ? 'done' : i === step ? 'cur' : ''
           return (
@@ -426,7 +435,7 @@ export function ReservationWizard({
                 onClick={() => setStep(i)}
               >
                 <span className="n">{i < step ? <Check className="size-4" aria-hidden="true" /> : i + 1}</span>
-                <span className="t">{label}</span>
+                <span className="t">{t(label)}</span>
               </button>
             </li>
           )
@@ -439,7 +448,7 @@ export function ReservationWizard({
           {step === 0 && (
             <div>
               <h2 className="sec-t">
-                <b>Choisissez votre coiffeur</b>
+                <b>{t('Choisissez votre coiffeur')}</b>
               </h2>
               <div className="choices">
                 {coiffeurs.map((c) => (
@@ -471,16 +480,16 @@ export function ReservationWizard({
           {step === 1 && (
             <div>
               <h2 className="sec-t">
-                <b>Choisissez vos prestations</b>
+                <b>{t('Choisissez vos prestations')}</b>
               </h2>
               {packs.length > 0 && (
                 <div className="bq-toolbar" style={{ marginBottom: 22 }}>
-                  <div className="bq-seg" role="tablist" aria-label="Packs et services">
+                  <div className="bq-seg" role="tablist" aria-label={t('Packs et services')}>
                     <button type="button" role="tab" aria-selected={onglet === 'packs'} className={cn(onglet === 'packs' && 'on')} onClick={() => setOnglet('packs')}>
-                      Packs <small>{packs.length}</small>
+                      {t('Packs')} <small>{packs.length}</small>
                     </button>
                     <button type="button" role="tab" aria-selected={onglet === 'services'} className={cn(onglet === 'services' && 'on')} onClick={() => setOnglet('services')}>
-                      Services <small>{services.length}</small>
+                      {t('Services')} <small>{services.length}</small>
                     </button>
                   </div>
                 </div>
@@ -489,7 +498,7 @@ export function ReservationWizard({
               {packs.length > 0 && onglet === 'packs' ? (
                 <>
                   <p className="hint" style={{ margin: '-6px 0 18px' }}>
-                    Un pack réunit plusieurs prestations à prix réduit : un seul rendez-vous, au créneau de votre choix.
+                    {t('Un pack réunit plusieurs prestations à prix réduit : un seul rendez-vous, au créneau de votre choix.')}
                   </p>
                   <div className="choices" role="tabpanel">
                     {packs.map((k) => (
@@ -500,11 +509,11 @@ export function ReservationWizard({
                             {k.pourcentage > 0 && <span className="pk-off-inline"> −{k.pourcentage} %</span>}
                           </div>
                           <div className="sb">
-                            {k.prestations.join(' + ')} · {k.duree} min
+                            {k.prestations.join(' + ')} · {t('{n} min', { n: k.duree })}
                           </div>
                         </span>
                         <span className="pr">
-                          {k.prix < k.normal && <s style={{ marginRight: 8, opacity: 0.6, fontWeight: 400 }}>{formatPrix(k.normal)}</s>}
+                          {k.prix < k.normal && <s style={{ marginInlineEnd: 8, opacity: 0.6, fontWeight: 400 }}>{formatPrix(k.normal)}</s>}
                           {formatPrix(k.prix)}
                         </span>
                       </button>
@@ -514,7 +523,7 @@ export function ReservationWizard({
               ) : (
                 <>
                   <p className="hint" style={{ margin: '-6px 0 18px' }}>
-                    Vous pouvez en cumuler plusieurs (jusqu&apos;à {MAX_PRESTATIONS}) : la durée et le prix s&apos;additionnent.
+                    {t("Vous pouvez en cumuler plusieurs (jusqu'à {n}) : la durée et le prix s'additionnent.", { n: MAX_PRESTATIONS })}
                   </p>
                   <div className="choices" role={packs.length > 0 ? 'tabpanel' : undefined}>
                     {services.map((s) => (
@@ -529,7 +538,7 @@ export function ReservationWizard({
                           <div className="nm">{s.nom}</div>
                           <div className="sb">
                             {s.description ? `${s.description} · ` : ''}
-                            {s.duree} min
+                            {t('{n} min', { n: s.duree })}
                           </div>
                         </span>
                         <span className="pr">{formatPrix(s.prix)}</span>
@@ -541,17 +550,17 @@ export function ReservationWizard({
               {service && (
                 <div className="svc-total" aria-live="polite">
                   <span>
-                    {pack ? `Pack « ${pack.nom} »` : `${choisies.length} prestation${choisies.length > 1 ? 's' : ''}`} · {service.duree} min
+                    {pack ? t('Pack « {nom} »', { nom: pack.nom }) : t(choisies.length > 1 ? '{n} prestations' : '{n} prestation', { n: choisies.length })} · {t('{n} min', { n: service.duree })}
                   </span>
                   <strong>{formatPrix(service.prix)}</strong>
                 </div>
               )}
               <div style={{ display: 'flex', gap: 12, marginTop: 22, flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-ghost btn-sm back" onClick={() => setStep(0)}>
-                  <ChevronLeft className="size-4" aria-hidden="true" /> Retour
+                  <ChevronLeft className="size-4" aria-hidden="true" /> {t('Retour')}
                 </button>
                 <button type="button" className="btn btn-gold" disabled={!service || !coiffeurId} onClick={() => setStep(2)}>
-                  {coiffeurId ? 'Continuer' : 'Choisissez d’abord un coiffeur'}
+                  {coiffeurId ? t('Continuer') : t('Choisissez d’abord un coiffeur')}
                 </button>
               </div>
             </div>
@@ -564,29 +573,29 @@ export function ReservationWizard({
                 <div className="rc">
                   <PortraitRond portrait={coiffeur.portrait} nom={`${coiffeur.prenom} ${coiffeur.nom}`} taille={44} />
                   <span>
-                    <small>Coiffeur</small>
+                    <small>{t('Coiffeur')}</small>
                     {coiffeur.prenom} {coiffeur.nom}
                   </span>
                 </div>
                 <div className="rc">
                   <span>
-                    <small>{pack ? 'Pack' : choisies.length > 1 ? 'Prestations' : 'Service'}</small>
-                    {service.nom} · {service.duree} min · {formatPrix(service.prix)}
+                    <small>{pack ? t('Pack') : choisies.length > 1 ? t('Prestations') : t('Service')}</small>
+                    {service.nom} · {t('{n} min', { n: service.duree })} · {formatPrix(service.prix)}
                   </span>
                 </div>
               </div>
 
               <div className="week" style={{ marginTop: 34 }}>
                 <h2 className="sec-t" style={{ margin: 0 }}>
-                  <b>Choisissez le jour</b>
+                  <b>{t('Choisissez le jour')}</b>
                 </h2>
                 <div className="week-btns">
-                  <button type="button" aria-label="Jours précédents" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                  <button type="button" aria-label={t('Jours précédents')} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                     <ChevronLeft className="size-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    aria-label="Jours suivants"
+                    aria-label={t('Jours suivants')}
                     disabled={(page + 1) * JOURS_PAR_PAGE >= JOURS_PROPOSES}
                     onClick={() => setPage((p) => p + 1)}
                   >
@@ -595,7 +604,7 @@ export function ReservationWizard({
                 </div>
               </div>
 
-              <div className="days" role="group" aria-label="Jours disponibles">
+              <div className="days" role="group" aria-label={t('Jours disponibles')}>
                 {pageJours.map((j) => {
                   const etat = etats[j.iso]
                   const inconnu = loadingJours || etat === undefined
@@ -610,7 +619,7 @@ export function ReservationWizard({
                     >
                       <span className="dw">{j.dow}</span>
                       <span className="dn">{j.num}</span>
-                      <span className="dm">{inconnu || etat === 'libre' ? j.mois : etat === 'complet' ? 'Complet' : 'Fermé'}</span>
+                      <span className="dm">{inconnu || etat === 'libre' ? j.mois : etat === 'complet' ? t('Complet') : t('Fermé')}</span>
                     </button>
                   )
                 })}
@@ -618,25 +627,25 @@ export function ReservationWizard({
 
               {!loadingJours && Object.keys(etats).length > 0 && !date && (
                 <p className="empty" style={{ marginTop: 26 }}>
-                  Plus aucun créneau disponible dans les {JOURS_PROPOSES} prochains jours pour cette prestation.
+                  {t('Plus aucun créneau disponible dans les {n} prochains jours pour cette prestation.', { n: JOURS_PROPOSES })}
                   <br />
-                  Essayez un autre coiffeur ou contactez le salon.
+                  {t('Essayez un autre coiffeur ou contactez le salon.')}
                 </p>
               )}
 
               {date && (
                 <div>
                   <h2 className="sec-t" style={{ margin: '38px 0 0' }}>
-                    <b>Choisissez l&apos;heure</b> · {dateLongue(date)}
+                    <b>{t("Choisissez l'heure")}</b> · {dateLongue(date, langue)}
                   </h2>
 
                   {loadingGrille ? (
                     <div className="loading">
-                      <Loader2 className="size-4" aria-hidden="true" /> Chargement des créneaux…
+                      <Loader2 className="size-4" aria-hidden="true" /> {t('Chargement des créneaux…')}
                     </div>
                   ) : grille.length === 0 ? (
                     <p className="empty" style={{ marginTop: 20 }}>
-                      Aucun créneau disponible ce jour-là.
+                      {t('Aucun créneau disponible ce jour-là.')}
                     </p>
                   ) : (
                     <>
@@ -645,8 +654,8 @@ export function ReservationWizard({
                         if (items.length === 0) return null
                         return (
                           <div key={nom}>
-                            <div className="gt">{nom}</div>
-                            <div className="slots" role="group" aria-label={`Créneaux : ${nom.toLowerCase()}`}>
+                            <div className="gt">{t(nom)}</div>
+                            <div className="slots" role="group" aria-label={t('Créneaux : {periode}', { periode: t(nom).toLowerCase() })}>
                               {items.map((c) => (
                                 <button
                                   key={c.heure}
@@ -666,15 +675,15 @@ export function ReservationWizard({
                       <div className="legend">
                         <span>
                           <i style={{ background: 'var(--mc-gold)', borderColor: 'var(--mc-gold)' }} />
-                          Votre choix
+                          {t('Votre choix')}
                         </span>
                         <span>
                           <i style={{ borderStyle: 'dashed' }} />
-                          Déjà réservé ou passé
+                          {t('Déjà réservé ou passé')}
                         </span>
                         <span>
                           <i style={{ background: 'var(--mc-panel2)' }} />
-                          Disponible
+                          {t('Disponible')}
                         </span>
                       </div>
                     </>
@@ -683,7 +692,7 @@ export function ReservationWizard({
               )}
 
               <button type="button" className="btn btn-ghost btn-sm back" style={{ marginTop: 30 }} onClick={() => setStep(1)}>
-                <ChevronLeft className="size-4" aria-hidden="true" /> Retour
+                <ChevronLeft className="size-4" aria-hidden="true" /> {t('Retour')}
               </button>
             </div>
           )}
@@ -695,24 +704,24 @@ export function ReservationWizard({
                 <div className="rc">
                   <PortraitRond portrait={coiffeur.portrait} nom={`${coiffeur.prenom} ${coiffeur.nom}`} taille={44} />
                   <span>
-                    <small>Coiffeur</small>
+                    <small>{t('Coiffeur')}</small>
                     {coiffeur.prenom} {coiffeur.nom}
                   </span>
                 </div>
                 <div className="rc">
                   <span>
-                    <small>{pack ? 'Pack' : choisies.length > 1 ? 'Prestations' : 'Service'}</small>
-                    {service.nom} · {service.duree} min · {formatPrix(service.prix)}
+                    <small>{pack ? t('Pack') : choisies.length > 1 ? t('Prestations') : t('Service')}</small>
+                    {service.nom} · {t('{n} min', { n: service.duree })} · {formatPrix(service.prix)}
                   </span>
                 </div>
               </div>
 
               <h2 className="sec-t" style={{ margin: '34px 0 22px' }}>
-                <b>Vos coordonnées</b>
+                <b>{t('Vos coordonnées')}</b>
               </h2>
 
               <label className="fld">
-                <span>Nom complet *</span>
+                <span>{t('Nom complet *')}</span>
                 <input
                   className={cn('inp', fieldErrors.clientNom && 'bad')}
                   type="text"
@@ -723,12 +732,12 @@ export function ReservationWizard({
                 />
                 {fieldErrors.clientNom && (
                   <p className="err" role="alert">
-                    {fieldErrors.clientNom}
+                    {t(fieldErrors.clientNom)}
                   </p>
                 )}
               </label>
               <label className="fld">
-                <span>Téléphone *</span>
+                <span>{t('Téléphone *')}</span>
                 <input
                   className={cn('inp', fieldErrors.clientTelephone && 'bad')}
                   type="tel"
@@ -739,12 +748,12 @@ export function ReservationWizard({
                 />
                 {fieldErrors.clientTelephone && (
                   <p className="err" role="alert">
-                    {fieldErrors.clientTelephone}
+                    {t(fieldErrors.clientTelephone)}
                   </p>
                 )}
               </label>
               <label className="fld">
-                <span>Email (optionnel)</span>
+                <span>{t('Email (optionnel)')}</span>
                 <input
                   className={cn('inp', fieldErrors.clientEmail && 'bad')}
                   type="email"
@@ -755,17 +764,16 @@ export function ReservationWizard({
                 />
                 {fieldErrors.clientEmail ? (
                   <p className="err" role="alert">
-                    {fieldErrors.clientEmail}
+                    {t(fieldErrors.clientEmail)}
                   </p>
                 ) : (
                   <p className="hint">
-                    Sans email, vous ne recevrez ni confirmation ni rappel : notez simplement votre code de suivi à l&apos;écran
-                    suivant.
+                    {t("Sans email, vous ne recevrez ni confirmation ni rappel : notez simplement votre code de suivi à l'écran suivant.")}
                   </p>
                 )}
               </label>
               <label className="fld">
-                <span>Note pour le coiffeur (optionnel)</span>
+                <span>{t('Note pour le coiffeur (optionnel)')}</span>
                 <textarea className="inp" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
               </label>
 
@@ -776,29 +784,29 @@ export function ReservationWizard({
 
               {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
                 <p className="hint" style={{ margin: '4px 0 10px' }}>
-                  Vérification de sécurité : elle protège le salon contre les réservations automatiques.
+                  {t('Vérification de sécurité : elle protège le salon contre les réservations automatiques.')}
                 </p>
               )}
               <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />
 
               {submitError && (
                 <p className="err" role="alert" style={{ marginBottom: 18 }}>
-                  {submitError}
+                  {t(submitError)}
                 </p>
               )}
 
               <button type="button" className="btn btn-ghost btn-sm back" onClick={() => setStep(2)}>
-                <ChevronLeft className="size-4" aria-hidden="true" /> Retour
+                <ChevronLeft className="size-4" aria-hidden="true" /> {t('Retour')}
               </button>
             </form>
           )}
         </div>
 
         {/* ───────── Billet récapitulatif ───────── */}
-        <aside aria-label="Récapitulatif de votre rendez-vous">
+        <aside aria-label={t('Récapitulatif de votre rendez-vous')}>
           <div className="tk">
             <div className="tk-p">
-              <div className="lbl">Votre rendez-vous</div>
+              <div className="lbl">{t('Votre rendez-vous')}</div>
               {coiffeur ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 22 }}>
                   <PortraitRond portrait={coiffeur.portrait} nom={`${coiffeur.prenom} ${coiffeur.nom}`} taille={60} />
@@ -813,21 +821,21 @@ export function ReservationWizard({
                 </div>
               ) : (
                 <p className="mut" style={{ margin: '22px 0 0', fontSize: 14, lineHeight: 1.6 }}>
-                  Choisissez un coiffeur pour commencer votre réservation.
+                  {t('Choisissez un coiffeur pour commencer votre réservation.')}
                 </p>
               )}
               <div style={{ marginTop: 20, fontSize: 14.5, color: 'var(--mc-soft)' }}>
-                {service ? `${service.nom} · ${service.duree} min` : <span className="mut">Prestation à choisir</span>}
+                {service ? `${service.nom} · ${t('{n} min', { n: service.duree })}` : <span className="mut">{t('Prestation à choisir')}</span>}
               </div>
             </div>
             <div className="tk-cut" />
             <div className="tk-p">
               <div className="lbl dim" style={{ fontSize: 10.5 }}>
-                Date
+                {t('Date')}
               </div>
-              <div className="val">{date && step >= 2 ? dateLongue(date) : '—'}</div>
+              <div className="val">{date && step >= 2 ? dateLongue(date, langue) : '—'}</div>
               <div className="lbl dim" style={{ marginTop: 22, fontSize: 10.5 }}>
-                Heure
+                {t('Heure')}
               </div>
               <div className="big">{heureDebut && heureFin ? `${heureDebut} — ${heureFin}` : '– – : – –'}</div>
             </div>
@@ -835,7 +843,7 @@ export function ReservationWizard({
             <div className="tk-p">
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <span className="lbl dim" style={{ fontSize: 10.5 }}>
-                  Total à régler au salon
+                  {t('Total à régler au salon')}
                 </span>
                 <span style={{ font: '600 20px/1 var(--mc-sans)', color: 'var(--mc-gold-ink)', fontVariantNumeric: 'tabular-nums' }}>
                   {service ? formatPrix(service.prix) : '—'}
@@ -844,13 +852,13 @@ export function ReservationWizard({
               <div className="bars" aria-hidden="true" style={{ marginTop: 22 }} />
               {step === 2 && (
                 <button type="button" className="btn btn-gold" style={{ width: '100%', marginTop: 24 }} disabled={!peutContinuer} onClick={() => setStep(3)}>
-                  Continuer
+                  {t('Continuer')}
                 </button>
               )}
               {step === 3 && (
                 <button type="submit" form="coord-form" className="btn btn-gold" style={{ width: '100%', marginTop: 24 }} disabled={submitting}>
                   {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                  Confirmer la réservation
+                  {t('Confirmer la réservation')}
                 </button>
               )}
             </div>
@@ -858,11 +866,11 @@ export function ReservationWizard({
           <ul className="assure">
             <li>
               <Check className="size-4" aria-hidden="true" />
-              Confirmation immédiate, sans validation manuelle.
+              {t('Confirmation immédiate, sans validation manuelle.')}
             </li>
             <li>
               <Check className="size-4" aria-hidden="true" />
-              Annulation possible jusqu&apos;à 2 h avant le rendez-vous.
+              {t("Annulation possible jusqu'à 2 h avant le rendez-vous.")}
             </li>
           </ul>
         </aside>
@@ -874,15 +882,15 @@ export function ReservationWizard({
           {step === 1 ? (
             <div>
               <div className="lbl dim" style={{ fontSize: 9.5 }}>
-                {pack ? `Pack « ${pack.nom} »` : `${choisies.length} prestation${choisies.length > 1 ? 's' : ''}`}
+                {pack ? t('Pack « {nom} »', { nom: pack.nom }) : t(choisies.length > 1 ? '{n} prestations' : '{n} prestation', { n: choisies.length })}
               </div>
               <div className="t">{service ? formatPrix(service.prix) : ''}</div>
-              <div className="s">{service ? `${service.duree} min` : ''}</div>
+              <div className="s">{service ? t('{n} min', { n: service.duree }) : ''}</div>
             </div>
           ) : (
             <div>
               <div className="lbl dim" style={{ fontSize: 9.5 }}>
-                Récapitulatif{date ? ` · ${dateLongue(date)}` : ''}
+                {t('Récapitulatif')}{date ? ` · ${dateLongue(date, langue)}` : ''}
               </div>
               <div className="t">{heureDebut && heureFin ? `${heureDebut} — ${heureFin}` : '– – : – –'}</div>
               <div className="px">{service ? formatPrix(service.prix) : ''}</div>

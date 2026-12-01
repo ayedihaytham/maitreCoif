@@ -26,12 +26,12 @@ export function choisirProchain<T extends Candidat>(rdvs: T[], dateISO: string, 
   return rdvs.find((r) => r.date > dateISO || (r.date === dateISO && timeToMinutes(r.heureFin) > minutes)) ?? null
 }
 
-export function libelleJour(dateRdv: string, dateISO: string): string {
+export function libelleJour(dateRdv: string, dateISO: string, langue: 'fr' | 'ar' = 'fr'): string {
   if (dateRdv === dateISO) return "aujourd'hui"
-  return new Date(`${dateRdv}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return new Date(`${dateRdv}T00:00:00Z`).toLocaleDateString(langue === 'ar' ? 'ar-TN-u-nu-latn' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
-export async function resumeSalon(user: { id: string; role: string }): Promise<{ prochain: ProchainRdv | null; aujourdhui: number }> {
+export async function resumeSalon(user: { id: string; role: string }, langue: 'fr' | 'ar' = 'fr'): Promise<{ prochain: ProchainRdv | null; aujourdhui: number }> {
   await terminerRendezVousPasses()
   const { dateISO, minutes } = maintenantSalon()
   const jour = new Date(`${dateISO}T00:00:00Z`)
@@ -61,7 +61,7 @@ export async function resumeSalon(user: { id: string; role: string }): Promise<{
           client: prochain.clientNom,
           prestations: prestationsDuRendezVous(prochain).nom,
           coiffeur: user.role === 'ADMIN' ? prochain.coiffeur.prenom : null,
-          jour: libelleJour(prochain.date, dateISO),
+          jour: libelleJour(prochain.date, dateISO, langue),
         }
       : null,
   }

@@ -4,14 +4,19 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { AdminPageHead } from '@/components/admin/page-head'
 import { PlanningBoard } from '@/components/admin/planning-board'
+import { getT } from '@/lib/i18n/serveur'
 
-export const metadata: Metadata = {
-  title: 'Planning',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Planning'),
+  }
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPlanningPage() {
+  const tr = await getT()
   const session = await auth()
   if (!session?.user) return null
 
@@ -27,10 +32,10 @@ export default async function AdminPlanningPage() {
         section="Planning"
         titre={
           <>
-            Le <em>planning.</em>
+            {tr('Le')}{' '}<em>{tr('planning.')}</em>
           </>
         }
-        description="Les rendez-vous du jour, coiffeur par coiffeur. La ligne rouge indique l'heure actuelle au salon."
+        description={tr("Les rendez-vous du jour, coiffeur par coiffeur. La ligne rouge indique l'heure actuelle au salon.")}
       />
       <div className="ad-body">
         <PlanningBoard role={session.user.role} currentUserId={session.user.id} coiffeurs={coiffeurs} />
